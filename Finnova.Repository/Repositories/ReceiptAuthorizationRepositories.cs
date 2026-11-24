@@ -9,10 +9,46 @@ namespace Finnova.Repository.Repositories;
 
 public sealed class ReceiptAuthorizationRepository(FinnovaDbContext db) : IReceiptAuthorizationRepository
 {
-    public async Task<(IReadOnlyList<ReceiptAuthorizationListItemResponse> Items, int TotalCount)> GetReviewPageAsync(
+    public Task<(IReadOnlyList<ReceiptAuthorizationListItemResponse> Items, int TotalCount)> GetReviewPageAsync(
         ReceiptAuthorizationReviewFilter filter, string actorId, CancellationToken cancellationToken)
+        => QueryReviewPageAsync(filter, null, cancellationToken);
+
+    public Task<(IReadOnlyList<ReceiptAuthorizationListItemResponse> Items, int TotalCount)> GetReviewPageForReceiptIdsAsync(
+        ReceiptAuthorizationReviewFilter filter, IReadOnlyCollection<Guid> receiptIds, CancellationToken cancellationToken)
+        => QueryReviewPageAsync(filter, receiptIds, cancellationToken);
+
+    public async Task<IReadOnlyList<ReceiptAuthorizationScopeCandidate>> GetReviewScopeCandidatesAsync(
+        ReceiptAuthorizationReviewFilter filter, CancellationToken cancellationToken)
+        => await ApplyReviewFilters(db.Receipts.AsNoTracking(), filter)
+            .Where(x => x.AuthorizationDecision == AuthorizationDecision.PendingAuthorization && x.AuthorizationRequired)
+            .Select(x => new ReceiptAuthorizationScopeCandidate(x.Id, x.CompanyId, x.LineOfBusinessId, x.BranchId))
+            .ToListAsync(cancellationToken);
+
+    public Task<ReceiptAuthorizationScopeCandidate?> GetScopeCandidateAsync(Guid receiptId, CancellationToken cancellationToken)
+        => db.Receipts.AsNoTracking()
+            .Where(x => x.Id == receiptId)
+            .Select(x => new ReceiptAuthorizationScopeCandidate(x.Id, x.CompanyId, x.LineOfBusinessId, x.BranchId))
+            .SingleOrDefaultAsync(cancellationToken);
+
+    private async Task<(IReadOnlyList<ReceiptAuthorizationListItemResponse> Items, int TotalCount)> QueryReviewPageAsync(
+        ReceiptAuthorizationReviewFilter filter, IReadOnlyCollection<Guid>? receiptIds, CancellationToken cancellationToken)
     {
-        var query = db.Receipts.AsNoTracking().AsQueryable();
+        var query = ApplyReviewFilters(db.Receipts.AsNoTracking(), filter)
+            .Where(x => x.AuthorizationDecision == AuthorizationDecision.PendingAuthorization && x.AuthorizationRequired);
+        if (receiptIds is not null) query = query.Where(x => receiptIds.Contains(x.Id));
+
+        var total = await query.CountAsync(cancellationToken);
+        var rows = await query.OrderByDescending(x => x.DocDate).ThenByDescending(x => x.CreatedAtUtc).ThenByDescending(x => x.Id)
+            .Skip((Math.Max(filter.Page, 1) - 1) * Math.Max(filter.PageSize, 1)).Take(Math.Min(Math.Max(filter.PageSize, 1), 100))
+            .Select(x => new ReceiptAuthorizationListItemResponse(
+                x.Id, x.DocNo, x.DocDate, x.CreatedBy, x.CustomerCode, x.BranchCode, x.DocAmount,
+                x.ReceiptType.ToString(), x.Mode.ToString(), x.AuthorizationDecision, x.PostingStatus, Version(x.RowVersion)))
+            .ToListAsync(cancellationToken);
+        return (rows, total);
+    }
+
+    private static IQueryable<Receipt> ApplyReviewFilters(IQueryable<Receipt> query, ReceiptAuthorizationReviewFilter filter)
+    {
         if (!string.IsNullOrWhiteSpace(filter.ReceiptType) && Enum.TryParse<ReceiptType>(filter.ReceiptType, true, out var receiptType))
             query = query.Where(x => x.ReceiptType == receiptType);
         if (!string.IsNullOrWhiteSpace(filter.ReceiptMode) && Enum.TryParse<ReceiptMode>(filter.ReceiptMode, true, out var mode))
@@ -25,15 +61,7 @@ public sealed class ReceiptAuthorizationRepository(FinnovaDbContext db) : IRecei
         if (!string.IsNullOrWhiteSpace(filter.MakerUserId)) query = query.Where(x => x.CreatedBy == filter.MakerUserId);
         if (filter.AuthorizationDecision.HasValue) query = query.Where(x => x.AuthorizationDecision == filter.AuthorizationDecision.Value);
         if (filter.PostingStatus.HasValue) query = query.Where(x => x.PostingStatus == filter.PostingStatus.Value);
-
-        var total = await query.CountAsync(cancellationToken);
-        var rows = await query.OrderByDescending(x => x.DocDate).ThenByDescending(x => x.CreatedAtUtc).ThenByDescending(x => x.Id)
-            .Skip((Math.Max(filter.Page, 1) - 1) * Math.Max(filter.PageSize, 1)).Take(Math.Min(Math.Max(filter.PageSize, 1), 100))
-            .Select(x => new ReceiptAuthorizationListItemResponse(
-                x.Id, x.DocNo, x.DocDate, x.CreatedBy, x.CustomerCode, x.BranchCode, x.DocAmount,
-                x.ReceiptType.ToString(), x.Mode.ToString(), x.AuthorizationDecision, x.PostingStatus, Version(x.RowVersion)))
-            .ToListAsync(cancellationToken);
-        return (rows, total);
+        return query;
     }
 
     public Task<Receipt?> GetForDecisionAsync(Guid receiptId, CancellationToken cancellationToken) =>
@@ -62,15 +90,30 @@ public sealed class ReceiptAuthorizationRepository(FinnovaDbContext db) : IRecei
     }
 
     public Task<int> CompareAndSetDecisionAsync(Guid receiptId, string expectedVersion, AuthorizationDecision expectedDecision,
-        PostingStatus expectedPostingStatus, AuthorizationDecision newDecision, PostingStatus newPostingStatus, CancellationToken cancellationToken)
+        PostingStatus expectedPostingStatus, AuthorizationDecision newDecision, PostingStatus newPostingStatus, string actorId,
+        DateTime decisionAtUtc, string? reason, Guid? authorizationRuleId, string? authorizationRuleVersion,
+        Guid? postingRequestId, string? postingSchemaVersion, string? postingPayloadHash, CancellationToken cancellationToken)
     {
         var version = VersionBytes(expectedVersion);
         return db.Receipts.Where(x => x.Id == receiptId && x.AuthorizationDecision == expectedDecision &&
                 x.PostingStatus == expectedPostingStatus && x.RowVersion == version)
-            .ExecuteUpdateAsync(update => update.SetProperty(x => x.AuthorizationDecision, newDecision)
+            .ExecuteUpdateAsync(update => update
+                .SetProperty(x => x.AuthorizationDecision, newDecision)
                 .SetProperty(x => x.PostingStatus, newPostingStatus)
                 .SetProperty(x => x.Status, newDecision == AuthorizationDecision.Authorized ? ReceiptStatus.Authorized : ReceiptStatus.Revoked)
-                .SetProperty(x => x.UpdatedAtUtc, DateTime.UtcNow), cancellationToken);
+                .SetProperty(x => x.AuthorizationActorId, actorId)
+                .SetProperty(x => x.AuthorizationActorDisplay, actorId)
+                .SetProperty(x => x.AuthorizationAtUtc, decisionAtUtc)
+                .SetProperty(x => x.AuthorizationReason, newDecision == AuthorizationDecision.Authorized ? reason : null)
+                .SetProperty(x => x.RejectionReason, newDecision == AuthorizationDecision.Rejected ? reason : null)
+                .SetProperty(x => x.AuthorizationRuleId, authorizationRuleId)
+                .SetProperty(x => x.AuthorizationRuleVersion, authorizationRuleVersion)
+                .SetProperty(x => x.AuthorizedBy, newDecision == AuthorizationDecision.Authorized ? actorId : null)
+                .SetProperty(x => x.AuthorizedAtUtc, newDecision == AuthorizationDecision.Authorized ? decisionAtUtc : null)
+                .SetProperty(x => x.PostingRequestId, postingRequestId)
+                .SetProperty(x => x.PostingSchemaVersion, postingSchemaVersion)
+                .SetProperty(x => x.PostingPayloadHash, postingPayloadHash)
+                .SetProperty(x => x.UpdatedAtUtc, decisionAtUtc), cancellationToken);
     }
 
     private IQueryable<Receipt> Detail() => db.Receipts.AsNoTracking().AsSplitQuery().Include(x => x.Lines);
@@ -113,19 +156,20 @@ public sealed class ReceiptPostingReconciliationRepository(FinnovaDbContext db) 
     public Task<Receipt?> GetForReconciliationAsync(Guid receiptId, CancellationToken cancellationToken) =>
         db.Receipts.FirstOrDefaultAsync(x => x.Id == receiptId, cancellationToken);
 
-    public Task<int> ApplyStatusCompareAndSetAsync(Guid receiptId, Guid postingRequestId, string receiptVersionOrHash,
+    public Task<int> ApplyStatusCompareAndSetAsync(Guid receiptId, Guid postingRequestId, string receiptVersion,
         string payloadHash, PostingStatus expected, PostingStatus next, Guid? canonicalJournalId, string? safeOutcomeCode,
-        string? recoveryReference, CancellationToken cancellationToken)
+        string? safeMessage, string? recoveryReference, CancellationToken cancellationToken)
     {
-        var version = ReceiptAuthorizationRepository.VersionBytes(receiptVersionOrHash);
+        var version = ReceiptAuthorizationRepository.VersionBytes(receiptVersion);
         var query = db.Receipts.Where(x => x.Id == receiptId && x.PostingRequestId == postingRequestId &&
-            x.PostingPayloadHash == payloadHash && x.PostingStatus == expected &&
-            (x.RowVersion == version || x.PostingPayloadHash == receiptVersionOrHash));
+            x.PostingPayloadHash == payloadHash && x.PostingStatus == expected && x.RowVersion == version);
         return query.ExecuteUpdateAsync(update => update.SetProperty(x => x.PostingStatus, next)
             .SetProperty(x => x.CanonicalJournalId, canonicalJournalId)
             .SetProperty(x => x.PostingFailureCode, safeOutcomeCode)
+            .SetProperty(x => x.PostingFailureMessageSafe, safeMessage)
             .SetProperty(x => x.PostingRecoveryReference, recoveryReference)
             .SetProperty(x => x.PostingUpdatedAtUtc, DateTime.UtcNow)
+            .SetProperty(x => x.PrintingUnlockedAtUtc, next == PostingStatus.Posted ? DateTime.UtcNow : null)
             .SetProperty(x => x.UpdatedAtUtc, DateTime.UtcNow), cancellationToken);
     }
 }

@@ -13,36 +13,96 @@ using MediatR;
 
 namespace Finnova.Service.ReceiptAuthorization.Handlers;
 
-public sealed class GetReceiptAuthorizationReviewPageHandler(IReceiptAuthorizationRepository repository)
+public sealed class GetReceiptAuthorizationReviewPageHandler(
+    IReceiptAuthorizationRepository repository,
+    IReceiptScopePort scopePort)
     : IRequestHandler<GetReceiptAuthorizationReviewPageQuery, ReceiptAuthorizationPageResponse>
 {
     public async Task<ReceiptAuthorizationPageResponse> Handle(GetReceiptAuthorizationReviewPageQuery request, CancellationToken cancellationToken)
     {
-        var (items, total) = await repository.GetReviewPageAsync(request.Filter, request.ActorId, cancellationToken);
+        var candidates = await repository.GetReviewScopeCandidatesAsync(request.Filter, cancellationToken);
+        var allowed = new HashSet<Guid>();
+        foreach (var candidate in candidates)
+        {
+            if (await scopePort.CanReadAsync(request.ActorId, candidate.CompanyId, candidate.LineOfBusinessId,
+                    candidate.CollectionBranchId, cancellationToken))
+                allowed.Add(candidate.ReceiptId);
+        }
+
+        var (items, total) = await repository.GetReviewPageForReceiptIdsAsync(request.Filter, allowed, cancellationToken);
         return new ReceiptAuthorizationPageResponse(items, total, request.Filter.Page, request.Filter.PageSize);
     }
 }
 
-public sealed class GetReceiptAuthorizationReviewHandler(IReceiptAuthorizationRepository repository)
+public sealed class GetReceiptAuthorizationReviewHandler(
+    IReceiptAuthorizationRepository repository,
+    IReceiptScopePort scopePort,
+    IReceiptWorkflowRulePort workflowPort,
+    IReceiptAccountBranchPort accountBranchPort)
     : IRequestHandler<GetReceiptAuthorizationReviewQuery, ReceiptAuthorizationReviewResponse>
 {
-    public async Task<ReceiptAuthorizationReviewResponse> Handle(GetReceiptAuthorizationReviewQuery request, CancellationToken cancellationToken) =>
-        await repository.GetReviewAsync(request.ReceiptId, request.ActorId, cancellationToken)
-        ?? throw ReceiptAuthorizationNotFoundException.ForReceipt(request.ReceiptId);
+    public async Task<ReceiptAuthorizationReviewResponse> Handle(GetReceiptAuthorizationReviewQuery request, CancellationToken cancellationToken)
+    {
+        var candidate = await repository.GetScopeCandidateAsync(request.ReceiptId, cancellationToken)
+            ?? throw ReceiptAuthorizationNotFoundException.ForReceipt(request.ReceiptId);
+        if (!await scopePort.CanReadAsync(request.ActorId, candidate.CompanyId, candidate.LineOfBusinessId,
+                candidate.CollectionBranchId, cancellationToken))
+            throw new ReceiptAuthorizationForbiddenException("You are not authorized to read this receipt.");
+
+        var review = await repository.GetReviewAsync(request.ReceiptId, request.ActorId, cancellationToken)
+            ?? throw ReceiptAuthorizationNotFoundException.ForReceipt(request.ReceiptId);
+        if (review.AuthorizationDecision != AuthorizationDecision.PendingAuthorization || !review.AuthorizationRequired)
+            throw new ReceiptAuthorizationBusinessRuleException("This receipt is not pending authorization.", ReceiptAuthorizationRuleKeys.InvalidAuthorizationState);
+
+        var branches = await accountBranchPort.ResolveForAccountsAsync(review.Lines.Select(x => x.LoanAccountId).ToArray(), cancellationToken);
+        var branchContexts = ReceiptBranchRules.Build(candidate.CompanyId, candidate.CollectionBranchId,
+            review.Lines.OrderBy(x => x.LineNo).Select(x => (x.LineId, x.LoanAccountId, x.Amount, x.ComponentCode)).ToArray(),
+            branches, review.ValueDate.ToString("yyyy-MM-dd"));
+        var workflowLines = branchContexts.Select(x => new ReceiptWorkflowLineContext(x.LineId, candidate.CompanyId,
+            candidate.LineOfBusinessId, x.CollectionBranchId, x.AccountBranchId, review.ReceiptType, review.ReceiptMode,
+            review.ValueDate.ToString("yyyy-MM-dd"))).ToArray();
+        var workflow = await workflowPort.ResolveAsync(review.ReceiptId, workflowLines, cancellationToken);
+        if (!workflow.AuthorizationRequired || workflow.ConfigurationConflict)
+            throw new ReceiptAuthorizationBusinessRuleException("Workflow configuration does not require or cannot safely determine authorization.",
+                workflow.ConfigurationConflict ? ReceiptAuthorizationRuleKeys.WorkflowConfigurationConflict : ReceiptAuthorizationRuleKeys.InvalidAuthorizationState);
+
+        var branchByLine = branchContexts.ToDictionary(x => x.LineId);
+        var branchByAccount = branches.ToDictionary(x => x.LoanAccountId);
+        var lines = review.Lines.Select(line =>
+        {
+            var branch = branchByLine[line.LineId];
+            var accountBranch = branchByAccount[line.LoanAccountId];
+            return line with { AccountBranchId = branch.AccountBranchId, AccountBranchCode = accountBranch.AccountBranchCode,
+                BranchRelationship = branch.Relationship };
+        }).ToArray();
+        return review with { WorkflowRuleId = workflow.RuleId, WorkflowRuleVersion = workflow.RuleVersion, Lines = lines };
+    }
 }
 
-public sealed class GetReceiptAuthorizationAuditHandler(IReceiptAuthorizationAuditRepository repository)
+public sealed class GetReceiptAuthorizationAuditHandler(
+    IReceiptAuthorizationAuditRepository repository,
+    IReceiptAuthorizationRepository receiptRepository,
+    IReceiptScopePort scopePort)
     : IRequestHandler<GetReceiptAuthorizationAuditQuery, IReadOnlyList<ReceiptAuthorizationAuditEntryResponse>>
 {
-    public Task<IReadOnlyList<ReceiptAuthorizationAuditEntryResponse>> Handle(GetReceiptAuthorizationAuditQuery request, CancellationToken cancellationToken) =>
-        repository.GetByReceiptIdAsync(request.ReceiptId, cancellationToken);
+    public async Task<IReadOnlyList<ReceiptAuthorizationAuditEntryResponse>> Handle(GetReceiptAuthorizationAuditQuery request, CancellationToken cancellationToken)
+    {
+        await ReceiptAuthorizationReadScope.EnsureAsync(receiptRepository, scopePort, request.ReceiptId, request.ActorId, cancellationToken);
+        return await repository.GetByReceiptIdAsync(request.ReceiptId, cancellationToken);
+    }
 }
 
-public sealed class GetReceiptPostingStatusHandler(IReceiptAuthorizationRepository repository)
+public sealed class GetReceiptPostingStatusHandler(
+    IReceiptAuthorizationRepository repository,
+    IReceiptScopePort scopePort)
     : IRequestHandler<GetReceiptPostingStatusQuery, ReceiptPostingStatusResponse>
 {
     public async Task<ReceiptPostingStatusResponse> Handle(GetReceiptPostingStatusQuery request, CancellationToken cancellationToken)
     {
+        var candidate = await repository.GetScopeCandidateAsync(request.ReceiptId, cancellationToken)
+            ?? throw ReceiptAuthorizationNotFoundException.ForReceipt(request.ReceiptId);
+        if (!await scopePort.CanReadAsync(request.ActorId, candidate.CompanyId, candidate.LineOfBusinessId, candidate.CollectionBranchId, cancellationToken))
+            throw new ReceiptAuthorizationForbiddenException("You are not authorized to read this receipt.");
         var receipt = await repository.GetForDecisionAsync(request.ReceiptId, cancellationToken)
             ?? throw ReceiptAuthorizationNotFoundException.ForReceipt(request.ReceiptId);
         return new ReceiptPostingStatusResponse(receipt.Id, receipt.PostingRequestId, receipt.AuthorizationDecision,
@@ -52,12 +112,30 @@ public sealed class GetReceiptPostingStatusHandler(IReceiptAuthorizationReposito
     }
 }
 
-public sealed class GetReceiptTraceHandler(IReceiptAuthorizationAuditRepository repository)
+public sealed class GetReceiptTraceHandler(
+    IReceiptAuthorizationAuditRepository repository,
+    IReceiptAuthorizationRepository receiptRepository,
+    IReceiptScopePort scopePort)
     : IRequestHandler<GetReceiptTraceQuery, ReceiptTraceResponse>
 {
-    public async Task<ReceiptTraceResponse> Handle(GetReceiptTraceQuery request, CancellationToken cancellationToken) =>
-        await repository.GetTraceAsync(request.ReceiptId, request.ActorId, cancellationToken)
-        ?? throw ReceiptAuthorizationNotFoundException.ForReceipt(request.ReceiptId);
+    public async Task<ReceiptTraceResponse> Handle(GetReceiptTraceQuery request, CancellationToken cancellationToken)
+    {
+        await ReceiptAuthorizationReadScope.EnsureAsync(receiptRepository, scopePort, request.ReceiptId, request.ActorId, cancellationToken);
+        return await repository.GetTraceAsync(request.ReceiptId, request.ActorId, cancellationToken)
+            ?? throw ReceiptAuthorizationNotFoundException.ForReceipt(request.ReceiptId);
+    }
+}
+
+internal static class ReceiptAuthorizationReadScope
+{
+    public static async Task EnsureAsync(IReceiptAuthorizationRepository repository, IReceiptScopePort scopePort,
+        Guid receiptId, string actorId, CancellationToken cancellationToken)
+    {
+        var candidate = await repository.GetScopeCandidateAsync(receiptId, cancellationToken)
+            ?? throw ReceiptAuthorizationNotFoundException.ForReceipt(receiptId);
+        if (!await scopePort.CanReadAsync(actorId, candidate.CompanyId, candidate.LineOfBusinessId, candidate.CollectionBranchId, cancellationToken))
+            throw new ReceiptAuthorizationForbiddenException("You are not authorized to read this receipt.");
+    }
 }
 
 public sealed class GetReceiptPrintEligibilityHandler(
@@ -86,13 +164,16 @@ public sealed class AuthorizeReceiptHandler(
     IReceiptWorkflowRulePort workflowPort,
     IReceiptAccountBranchPort accountBranchPort,
     IInterBranchConfigurationPort interBranchPort,
-    IApprovedJveSubmissionPort jvePort)
+    IApprovedJveSubmissionPort jvePort,
+    IReceiptScopePort scopePort)
     : IRequestHandler<AuthorizeReceiptCommand, ReceiptAuthorizationDecisionResponse>
 {
     public async Task<ReceiptAuthorizationDecisionResponse> Handle(AuthorizeReceiptCommand command, CancellationToken cancellationToken)
     {
         var receipt = await repository.GetForDecisionAsync(command.ReceiptId, cancellationToken)
             ?? throw ReceiptAuthorizationNotFoundException.ForReceipt(command.ReceiptId);
+        if (!await scopePort.CanDecideAsync(command.ActorId, receipt.CompanyId, receipt.LineOfBusinessId, receipt.BranchId, cancellationToken))
+            throw new ReceiptAuthorizationForbiddenException("You are not authorized to decide this receipt.");
         if (ReceiptAuthorizationRules.IsSelf(receipt.CreatedBy, command.ActorId))
             throw new ReceiptAuthorizationBusinessRuleException(ReceiptAuthorizationMessages.MakerCannotAuthorizeOwnReceipt,
                 ReceiptAuthorizationRuleKeys.MakerCannotAuthorizeOwnReceipt);
@@ -143,23 +224,22 @@ public sealed class AuthorizeReceiptHandler(
         ReceiptAuthorizationRules.EnsureCanDecide(receipt.AuthorizationDecision, receipt.PostingStatus,
             command.Request.ExpectedVersion, Version(receipt));
         var inserted = await jvePort.InsertReadyRequestAsync(prepared, transaction, cancellationToken);
+        var now = DateTime.UtcNow;
         var changed = await repository.CompareAndSetDecisionAsync(receipt.Id, command.Request.ExpectedVersion,
             AuthorizationDecision.PendingAuthorization, PostingStatus.NotSubmitted, AuthorizationDecision.Authorized,
-            PostingStatus.PostingPending, cancellationToken);
-        if (changed != 1)
-            throw new ReceiptAuthorizationConflictException("The receipt was changed or already decided. Refresh and retry.", ReceiptAuthorizationRuleKeys.InvalidAuthorizationState);
-
-        var now = DateTime.UtcNow;
+            PostingStatus.PostingPending, command.ActorId, now, command.Request.DecisionReason, workflow.RuleId,
+            workflow.RuleVersion, inserted.RequestId, prepared.SchemaVersion, prepared.PayloadHash, cancellationToken);
         var response = ReceiptAuthorizationMapper.Decision(receipt.Id, AuthorizationDecision.Authorized, PostingStatus.PostingPending,
             command.ActorId, now, command.Request.ExpectedVersion, command.Request.ClientRequestId, inserted.RequestId, null,
             "Receipt authorized; posting is pending.") with { PrintingAllowed = false };
-        requestRepository.Add(new ReceiptAuthorizationRequest
+        var requestRecord = new ReceiptAuthorizationRequest
         {
             ClientRequestId = command.Request.ClientRequestId, ReceiptId = receipt.Id, Action = ReceiptAuthorizationAction.Authorize,
             ExpectedVersion = command.Request.ExpectedVersion, RequestHash = requestHash, OutcomeStatus = "Authorized",
             AuthorizationDecision = AuthorizationDecision.Authorized, PostingStatus = PostingStatus.PostingPending,
-            PostingRequestId = inserted.RequestId, ResponseSnapshotJson = JsonSerializer.Serialize(response), CompletedAtUtc = now
-        });
+            PostingRequestId = inserted.RequestId, ResponseSnapshotJson = string.Empty, CompletedAtUtc = now
+        };
+        requestRepository.Add(requestRecord);
         auditRepository.Add(new ReceiptAuthorizationAuditEntry
         {
             ReceiptId = receipt.Id, EntryKind = ReceiptAuthorizationAuditKind.AuthorizationDecision,
@@ -170,6 +250,11 @@ public sealed class AuthorizeReceiptHandler(
             CorrelationId = command.CorrelationId, PostingRequestId = inserted.RequestId,
             SafeOutcomeCode = "AUTHORIZED", Reason = command.Request.DecisionReason, ChangeSummary = "Receipt authorized."
         });
+        await unitOfWork.SaveChangesAsync(cancellationToken);
+        var updated = await repository.GetForDecisionAsync(receipt.Id, cancellationToken)
+            ?? throw new ReceiptAuthorizationConflictException("The receipt could not be reloaded after authorization.", ReceiptAuthorizationRuleKeys.InvalidAuthorizationState);
+        response = response with { ExpectedVersion = Version(updated) };
+        requestRecord.ResponseSnapshotJson = JsonSerializer.Serialize(response);
         await unitOfWork.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return response;
@@ -182,13 +267,16 @@ public sealed class RejectReceiptHandler(
     IReceiptAuthorizationRepository repository,
     IReceiptAuthorizationRequestRepository requestRepository,
     IReceiptAuthorizationAuditRepository auditRepository,
-    IApplicationUnitOfWork unitOfWork)
+    IApplicationUnitOfWork unitOfWork,
+    IReceiptScopePort scopePort)
     : IRequestHandler<RejectReceiptCommand, ReceiptAuthorizationDecisionResponse>
 {
     public async Task<ReceiptAuthorizationDecisionResponse> Handle(RejectReceiptCommand command, CancellationToken cancellationToken)
     {
         var receipt = await repository.GetForDecisionAsync(command.ReceiptId, cancellationToken)
             ?? throw ReceiptAuthorizationNotFoundException.ForReceipt(command.ReceiptId);
+        if (!await scopePort.CanDecideAsync(command.ActorId, receipt.CompanyId, receipt.LineOfBusinessId, receipt.BranchId, cancellationToken))
+            throw new ReceiptAuthorizationForbiddenException("You are not authorized to decide this receipt.");
         var requestHash = ReceiptAuthorizationPayloadHasher.Hash(new { receipt.Id, command.Request.ClientRequestId,
             command.Request.ExpectedVersion, command.Request.Reason, Action = ReceiptAuthorizationAction.Reject });
         await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
@@ -202,21 +290,22 @@ public sealed class RejectReceiptHandler(
         }
         ReceiptAuthorizationRules.EnsureCanDecide(receipt.AuthorizationDecision, receipt.PostingStatus,
             command.Request.ExpectedVersion, Version(receipt));
+        var now = DateTime.UtcNow;
         var changed = await repository.CompareAndSetDecisionAsync(receipt.Id, command.Request.ExpectedVersion,
             AuthorizationDecision.PendingAuthorization, PostingStatus.NotSubmitted, AuthorizationDecision.Rejected,
-            PostingStatus.NotSubmitted, cancellationToken);
+            PostingStatus.NotSubmitted, command.ActorId, now, command.Request.Reason, null, null, null, null, null, cancellationToken);
         if (changed != 1)
             throw new ReceiptAuthorizationConflictException("The receipt was changed or already decided. Refresh and retry.", ReceiptAuthorizationRuleKeys.InvalidAuthorizationState);
-        var now = DateTime.UtcNow;
         var response = ReceiptAuthorizationMapper.Decision(receipt.Id, AuthorizationDecision.Rejected, PostingStatus.NotSubmitted,
             command.ActorId, now, command.Request.ExpectedVersion, command.Request.ClientRequestId, null, null, command.Request.Reason);
-        requestRepository.Add(new ReceiptAuthorizationRequest
+        var requestRecord = new ReceiptAuthorizationRequest
         {
             ClientRequestId = command.Request.ClientRequestId, ReceiptId = receipt.Id, Action = ReceiptAuthorizationAction.Reject,
             ExpectedVersion = command.Request.ExpectedVersion, RequestHash = requestHash, OutcomeStatus = "Rejected",
             AuthorizationDecision = AuthorizationDecision.Rejected, PostingStatus = PostingStatus.NotSubmitted,
-            ResponseSnapshotJson = JsonSerializer.Serialize(response), CompletedAtUtc = now
-        });
+            ResponseSnapshotJson = string.Empty, CompletedAtUtc = now
+        };
+        requestRepository.Add(requestRecord);
         auditRepository.Add(new ReceiptAuthorizationAuditEntry
         {
             ReceiptId = receipt.Id, EntryKind = ReceiptAuthorizationAuditKind.AuthorizationDecision,
@@ -227,6 +316,11 @@ public sealed class RejectReceiptHandler(
             CorrelationId = command.CorrelationId, SafeOutcomeCode = "REJECTED", Reason = command.Request.Reason,
             ChangeSummary = "Receipt rejected."
         });
+        await unitOfWork.SaveChangesAsync(cancellationToken);
+        var updated = await repository.GetForDecisionAsync(receipt.Id, cancellationToken)
+            ?? throw new ReceiptAuthorizationConflictException("The receipt could not be reloaded after rejection.", ReceiptAuthorizationRuleKeys.InvalidAuthorizationState);
+        response = response with { ExpectedVersion = Version(updated) };
+        requestRecord.ResponseSnapshotJson = JsonSerializer.Serialize(response);
         await unitOfWork.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return response;

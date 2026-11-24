@@ -47,7 +47,7 @@ public sealed class ReceiptAuthorizationController(IMediator mediator) : Control
     public async Task<IActionResult> PrintEligibility(Guid receiptId, CancellationToken ct)
         => Ok(await mediator.Send(new GetReceiptPrintEligibilityQuery(receiptId, ActorId), ct));
 
-    [HttpPost("internal/{receiptId:guid}/posting-status"), Authorize(Policy = "ReceiptJveCallback")]
+    [HttpPost("/internal/receipts/{receiptId:guid}/posting-status"), Authorize(Policy = "ReceiptJveCallback")]
     public async Task<IActionResult> Reconcile(Guid receiptId, [FromBody] ReceiptPostingStatusCallback callback, CancellationToken ct)
     {
         if (receiptId != callback.ReceiptId) return Conflict();
