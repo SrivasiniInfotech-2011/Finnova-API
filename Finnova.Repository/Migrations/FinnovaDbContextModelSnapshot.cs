@@ -537,6 +537,22 @@ namespace Finnova.Repository.Migrations
                             Description = "Approves or rejects KYC resolution requests (checker).",
                             IsSystem = true,
                             Name = "KycApprover"
+                        },
+                        new
+                        {
+                            Id = new Guid("00000000-0000-0000-0003-000000000005"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Captures receipts at the branch counter.",
+                            IsSystem = true,
+                            Name = "Cashier"
+                        },
+                        new
+                        {
+                            Id = new Guid("00000000-0000-0000-0003-000000000006"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Captures collection receipts for branch customers.",
+                            IsSystem = true,
+                            Name = "BranchCollectionOfficer"
                         });
                 });
 

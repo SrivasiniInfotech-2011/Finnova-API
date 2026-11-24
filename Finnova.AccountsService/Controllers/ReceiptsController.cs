@@ -4,6 +4,7 @@ using Finnova.Models.Contracts.Common;
 using Finnova.Models.Contracts.Lookups;
 using Finnova.Models.Contracts.Receipts;
 using Finnova.Models.Contracts.UserManagement;
+using Finnova.Models.Domain.Exceptions;
 using Finnova.Service.Receipts.Commands.CreateReceipt;
 using Finnova.Service.Receipts.Queries;
 using MediatR;
@@ -16,7 +17,9 @@ namespace Finnova.AccountsService.Controllers;
 public sealed class ReceiptsController(IMediator mediator) : ControllerBase
 {
     // Identity comes from the validated JWT, never from the request body (R14.4).
-    private string ActorText => User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub") ?? "authenticated-user";
+    private string ActorText => User.FindFirstValue(ClaimTypes.NameIdentifier)
+        ?? User.FindFirstValue("sub")
+        ?? throw new ReceiptValidationException("The authenticated subject claim is required.");
 
     [HttpPost, Authorize(Policy = "ReceiptEntry")]
     public async Task<ActionResult<ReceiptResponse>> Create(CreateReceiptRequest request, CancellationToken ct)

@@ -85,6 +85,9 @@ public class ExceptionHandlingMiddleware
                 FluentValidation.ValidationException v => (StatusCodes.Status400BadRequest,
                     isReceipt ? "ERR-RCP-400" : isLoan ? "ERR-ACC-400" : validationCode,
                     isReceipt ? string.Join("; ", v.Errors.Select(e => e.ErrorMessage).Distinct()) : v.Message),
+                _ => (StatusCodes.Status500InternalServerError,
+                    isReceipt ? "ERR-RCP-500" : isLoan ? "ERR-ACC-500" : fallbackCode,
+                    "An unexpected error occurred."),
             };
 
             var problem = new ProblemDetails { Status = status, Title = code, Detail = detail };
