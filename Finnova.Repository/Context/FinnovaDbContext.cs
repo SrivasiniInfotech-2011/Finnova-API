@@ -70,6 +70,8 @@ public class FinnovaDbContext : DbContext
     public DbSet<ApplicationInstallment> ApplicationInstallments => Set<ApplicationInstallment>();
     public DbSet<ApplicationStatusAuditEntry> ApplicationStatusAuditEntries => Set<ApplicationStatusAuditEntry>();
     public DbSet<JvPostingInbox> JvPostingInboxes => Set<JvPostingInbox>();
+    public DbSet<ReceiptAuthorizationRequest> ReceiptAuthorizationRequests => Set<ReceiptAuthorizationRequest>();
+    public DbSet<ReceiptAuthorizationAuditEntry> ReceiptAuthorizationAuditEntries => Set<ReceiptAuthorizationAuditEntry>();
     public DbSet<LoanAccount> LoanAccounts => Set<LoanAccount>();
     public DbSet<AccountCreationRequest> AccountCreationRequests => Set<AccountCreationRequest>();
     public DbSet<AccountKycJob> AccountKycJobs => Set<AccountKycJob>();

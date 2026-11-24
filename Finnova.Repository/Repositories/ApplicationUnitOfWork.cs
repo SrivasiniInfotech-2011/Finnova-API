@@ -10,6 +10,6 @@ public sealed class ApplicationUnitOfWork : IApplicationUnitOfWork
     public FinnovaDbContext Context { get; }
     public ApplicationUnitOfWork(FinnovaDbContext context) => Context = context;
     public Task<int> SaveChangesAsync(CancellationToken ct = default) => Context.SaveChangesAsync(ct);
-    public async Task<IAsyncDisposable> BeginTransactionAsync(CancellationToken ct = default)
+    public async Task<IDbContextTransaction> BeginTransactionAsync(CancellationToken ct = default)
         => await Context.Database.BeginTransactionAsync(ct);
 }

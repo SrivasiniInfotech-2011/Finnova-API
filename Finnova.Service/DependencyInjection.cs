@@ -18,6 +18,8 @@ using Finnova.Service.Document.Ports;
 using Finnova.Service.GL.Ports;
 using Finnova.Service.IdentityVerification;
 using Finnova.Service.UserManagement.Abstractions;
+using Finnova.Service.ReceiptAuthorization.Ports;
+using Finnova.Repository.Repositories;
 using FluentValidation;
 using MediatR;
 using Microsoft.Extensions.Configuration;
@@ -104,6 +106,16 @@ public static class DependencyInjection
         services.AddSingleton<IClock, SystemClock>();
         services.AddScoped<IAllocationPolicy, AllocationPolicy>();
         services.AddScoped<IChargePolicyAdapter, DefaultChargePolicyAdapter>();
+        services.AddScoped<IReceiptWorkflowRulePort, UnconfiguredReceiptWorkflowRulePort>();
+        services.AddScoped<IReceiptAccountBranchPort, UnconfiguredReceiptAccountBranchPort>();
+        services.AddScoped<IInterBranchConfigurationPort, UnconfiguredInterBranchConfigurationPort>();
+        services.AddScoped<IApprovedJveSubmissionPort, UnconfiguredApprovedJveSubmissionPort>();
+        services.AddScoped<IReceiptPostingReconciliationPort, UnconfiguredReceiptPostingReconciliationPort>();
+        services.AddScoped<IReceiptAuthorizationRepository, ReceiptAuthorizationRepository>();
+        services.AddScoped<IReceiptAuthorizationRequestRepository, ReceiptAuthorizationRequestRepository>();
+        services.AddScoped<IReceiptAuthorizationAuditRepository, ReceiptAuthorizationAuditRepository>();
+        services.AddScoped<IReceiptPostingReconciliationRepository, ReceiptPostingReconciliationRepository>();
+        services.AddScoped<IReceiptScopePort, UnconfiguredReceiptScopePort>();
         services.AddScoped<IJournalPort, ConfiguredJournalPort>();
         services.AddScoped<IDemandProcessor, DemandProcessor>();
         services.AddSingleton<DemandWorkQueue>();
@@ -112,6 +124,8 @@ public static class DependencyInjection
         services.AddSingleton<IPdfRenderer, Finnova.Service.DemandProcessing.PdfExport.QuestPdfRenderer>();
         services.AddScoped<IPreviousDemandPort, NullPreviousDemandPort>();
         services.AddScoped<Repository.Interfaces.IAppropriationLogicRepository, Finnova.Repository.Repositories.AppropriationLogicRepository>();
+        services.AddScoped<IJournalPort, ConfiguredJournalPort>();
+        services.AddScoped<IDemandProcessor, DemandProcessor>();
         return services;
     }
 

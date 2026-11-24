@@ -59,6 +59,7 @@ public class ExceptionHandlingMiddleware
                     _ => StatusCodes.Status409Conflict
                 }, l.ErrorCode, l.Message),
                 ReceiptException rc => (rc.StatusCode, rc.ErrorCode, rc.Message),
+                ReceiptAuthorizationException ra => (ra.StatusCode, ra.ErrorCode, ra.Message),
                 Microsoft.EntityFrameworkCore.DbUpdateConcurrencyException =>
                     (StatusCodes.Status409Conflict, isReceipt ? "ERR-RCP-409" : isLoan ? "ERR-ACC-409" : "ERR-GL-409",
                      "The record was changed by another request. Refresh and retry."),
@@ -95,6 +96,8 @@ public class ExceptionHandlingMiddleware
             problem.Extensions["message"] = detail;
             problem.Extensions["correlationId"] = ctx.TraceIdentifier;
             if (ex is ReceiptException { Rule: { } rule }) problem.Extensions["rule"] = rule;
+            if (ex is ReceiptAuthorizationException receiptAuthorization && receiptAuthorization.Rule is not null)
+                problem.Extensions["rule"] = receiptAuthorization.Rule;
             ctx.Response.StatusCode = status;
             await ctx.Response.WriteAsJsonAsync(problem);
         }

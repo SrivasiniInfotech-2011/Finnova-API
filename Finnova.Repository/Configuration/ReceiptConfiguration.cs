@@ -28,9 +28,22 @@ public sealed class ReceiptConfiguration : IEntityTypeConfiguration<Receipt>
         b.Property(x => x.AmountInWords).IsRequired().HasMaxLength(300);
         b.Property(x => x.AuthorizedBy).HasMaxLength(200);
         b.Property(x => x.CreatedBy).IsRequired().HasMaxLength(200);
+        b.Property(x => x.AuthorizationDecision).HasConversion<string>().HasMaxLength(30).IsRequired();
+        b.Property(x => x.PostingStatus).HasConversion<string>().HasMaxLength(30).IsRequired();
+        b.Property(x => x.AuthorizationRuleVersion).HasMaxLength(100);
+        b.Property(x => x.AuthorizationActorId).HasMaxLength(200);
+        b.Property(x => x.AuthorizationActorDisplay).HasMaxLength(200);
+        b.Property(x => x.AuthorizationReason).HasMaxLength(2000);
+        b.Property(x => x.RejectionReason).HasMaxLength(2000);
+        b.Property(x => x.PostingSchemaVersion).HasMaxLength(100);
+        b.Property(x => x.PostingPayloadHash).HasMaxLength(128);
+        b.Property(x => x.PostingFailureCode).HasMaxLength(200);
+        b.Property(x => x.PostingFailureMessageSafe).HasMaxLength(2000);
+        b.Property(x => x.PostingRecoveryReference).HasMaxLength(200);
         b.Property(x => x.RowVersion).IsRowVersion();
 
         b.HasIndex(x => x.ClientRequestId).IsUnique();
+        b.HasIndex(x => x.PostingRequestId).IsUnique().HasFilter("[PostingRequestId] IS NOT NULL");
         b.HasIndex(x => new { x.ReceiptType, x.DocNo }).IsUnique();
         b.HasIndex(x => new { x.BranchId, x.DocDate });
         b.HasIndex(x => x.CustomerCode);

@@ -61,6 +61,13 @@ builder.Services.AddAuthorization(options =>
     options.AddPolicy("KycApprover", p => p.RequireRole("KycApprover"));
     options.AddPolicy("AccountsOps", p => p.RequireAssertion(ctx =>
         ctx.User.IsInRole("AccountsOperator") || ctx.User.IsInRole("SystemAdmin")));
+    options.AddPolicy("ReceiptAuthorizationRead", p => p.RequireAuthenticatedUser().RequireAssertion(ctx =>
+        ctx.User.IsInRole("AuthorizedApprover") || ctx.User.IsInRole("BranchManager") || ctx.User.IsInRole("SystemAdmin")));
+    options.AddPolicy("ReceiptAuthorizationDecision", p => p.RequireAuthenticatedUser().RequireAssertion(ctx =>
+        ctx.User.IsInRole("AuthorizedApprover") || ctx.User.IsInRole("BranchManager")));
+    options.AddPolicy("ReceiptPrint", p => p.RequireAuthenticatedUser().RequireAssertion(ctx =>
+        ctx.User.IsInRole("ReceiptPrinter") || ctx.User.IsInRole("SystemAdmin")));
+    options.AddPolicy("ReceiptJveCallback", p => p.RequireAuthenticatedUser().RequireClaim("internal_jve", "true"));
     options.AddPolicy("ReceiptAppropriationRead", p => p.RequireAuthenticatedUser().RequireAssertion(ctx => ctx.User.IsInRole("BranchCollectionOfficer") || ctx.User.IsInRole("SystemAdmin")));
     options.AddPolicy("ReceiptAppropriationConfirm", p => p.RequireAuthenticatedUser().RequireAssertion(ctx => ctx.User.IsInRole("BranchCollectionOfficer") || ctx.User.IsInRole("SystemAdmin")));
     // Receipt Processing (FINNOVA-61). Both policies accept the same roles; they are separate so reads can be widened later.
