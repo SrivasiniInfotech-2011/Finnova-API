@@ -99,6 +99,8 @@ public class FinnovaDbContext : DbContext
     public DbSet<AppropriationRuleAuditEntry> AppropriationRuleAuditEntries => Set<AppropriationRuleAuditEntry>();
     public DbSet<RuleMutationIdempotency> RuleMutationIdempotencies => Set<RuleMutationIdempotency>();
     public DbSet<ReceiptAppropriation> ReceiptAppropriations => Set<ReceiptAppropriation>();
+    public DbSet<ReceiptAllocation> ReceiptAllocations => Set<ReceiptAllocation>();
+    public DbSet<AdvanceAccountAllocation> AdvanceAccountAllocations => Set<AdvanceAccountAllocation>();
     public DbSet<AppropriationAuditEntry> AppropriationAuditEntries => Set<AppropriationAuditEntry>();
     public DbSet<Receipt> Receipts => Set<Receipt>();
     public DbSet<ReceiptLine> ReceiptLines => Set<ReceiptLine>();

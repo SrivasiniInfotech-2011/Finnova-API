@@ -20,6 +20,10 @@ public sealed class ReceiptAppropriation
     public string? RuleVersion { get; set; }
     public AppropriationDirection? RuleDirection { get; set; }
     public bool? FullDue { get; set; }
+    public string? ResolverContractVersion { get; set; }
+    public Guid? MatchedLineOfBusinessId { get; set; }
+    public bool? UsedGlobalFallback { get; set; }
+    public string? RuleEvidenceJson { get; set; }
     public string ConfirmedBy { get; set; } = string.Empty;
     public DateTime ConfirmedAtUtc { get; set; } = DateTime.UtcNow;
     public byte[] RowVersion { get; set; } = Array.Empty<byte>();
@@ -73,5 +77,9 @@ public sealed class AppropriationAuditEntry
     public decimal ResidualAmount { get; set; }
     public Guid? RuleId { get; set; }
     public string? RuleVersion { get; set; }
+    public string? ResolverContractVersion { get; set; }
+    public Guid? MatchedLineOfBusinessId { get; set; }
+    public bool? UsedGlobalFallback { get; set; }
+    public string? RuleEvidenceJson { get; set; }
     public DateTime OccurredAtUtc { get; set; } = DateTime.UtcNow;
 }

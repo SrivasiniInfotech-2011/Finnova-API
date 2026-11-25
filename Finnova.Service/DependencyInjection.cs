@@ -19,6 +19,7 @@ using Finnova.Service.GL.Ports;
 using Finnova.Service.IdentityVerification;
 using Finnova.Service.UserManagement.Abstractions;
 using Finnova.Service.ReceiptAuthorization.Ports;
+using Finnova.Service.ReceiptAppropriation.Ports;
 using Finnova.Repository.Repositories;
 using FluentValidation;
 using MediatR;
@@ -48,7 +49,6 @@ public static class DependencyInjection
     private const string ApplicationsNamespace = "Finnova.Service.Applications";
     private const string IdentityVerificationNamespace = "Finnova.Service.IdentityVerification";
     private const string AppropriationLogicNamespace = "Finnova.Service.AppropriationLogic";
-    private const string ReceiptAppropriationNamespace = "Finnova.Service.ReceiptAppropriation";
 
     /// <summary>
     /// Registers the core service layer (MediatR handlers, validators, validation pipeline, auth token
@@ -75,8 +75,7 @@ public static class DependencyInjection
             cfg.TypeEvaluator = t =>
                 (includeApplications || !InNamespace(t, ApplicationsNamespace)) &&
                 (includeIdentity || !InNamespace(t, IdentityVerificationNamespace)) &&
-                !InNamespace(t, AppropriationLogicNamespace) &&
-                !InNamespace(t, ReceiptAppropriationNamespace);
+                !InNamespace(t, AppropriationLogicNamespace);
         });
 
         // FluentValidation + the pipeline that runs it before each handler.
@@ -124,6 +123,7 @@ public static class DependencyInjection
         services.AddSingleton<IPdfRenderer, Finnova.Service.DemandProcessing.PdfExport.QuestPdfRenderer>();
         services.AddScoped<IPreviousDemandPort, NullPreviousDemandPort>();
         services.AddScoped<Repository.Interfaces.IAppropriationLogicRepository, Finnova.Repository.Repositories.AppropriationLogicRepository>();
+        services.AddReceiptAppropriationAdapters();
         services.AddScoped<IJournalPort, ConfiguredJournalPort>();
         services.AddScoped<IDemandProcessor, DemandProcessor>();
         return services;

@@ -55,24 +55,35 @@ public static class AppropriationCalculator
         var detailTargets = details.ToDictionary(x => x.Id, x => Money(receiptAmount * x.Percentage / 100m));
         var remainingTargets = detailTargets.ToDictionary(x => x.Key, x => x.Value);
 
-        if (rule.Direction == AppropriationDirection.Horizontal)
+        if (!rule.FullDue)
+        {
+            // Disabled Full Due is a due-date-first pass across all eligible contracts.
+            // The rule detail still selects the due type, but Contract is not an outer group.
+            foreach (var detail in details)
+            {
+                AllocateDetail(detail, ordered, lines, detailTargets, remainingTargets, ref remainingReceipt, fullDue: false);
+                if (remainingReceipt == 0m)
+                    break;
+            }
+        }
+        else if (rule.Direction == AppropriationDirection.Horizontal)
         {
             foreach (var detail in details)
             {
-                AllocateDetail(detail, ordered.Where(x => x.DueType == detail.DueType), lines, detailTargets, remainingTargets, ref remainingReceipt);
+                AllocateDetail(detail, ordered.Where(x => x.DueType == detail.DueType), lines, detailTargets, remainingTargets, ref remainingReceipt, fullDue: true);
                 if (remainingReceipt == 0m)
                     break;
             }
         }
         else
         {
-            // Vertical traversal is contract-first. The target for a detail is shared across
-            // contracts, while each contract receives the complete configured detail sequence.
+            // Full Due Vertical traversal is Contract-first. Each contract receives
+            // the complete configured detail sequence before the next contract.
             foreach (var accountGroup in ordered.GroupBy(x => x.AccountNumber, StringComparer.Ordinal))
             {
                 foreach (var detail in details)
                 {
-                    AllocateDetail(detail, accountGroup, lines, detailTargets, remainingTargets, ref remainingReceipt);
+                    AllocateDetail(detail, accountGroup, lines, detailTargets, remainingTargets, ref remainingReceipt, fullDue: true);
                     if (remainingReceipt == 0m)
                         break;
                 }
@@ -100,20 +111,26 @@ public static class AppropriationCalculator
         IDictionary<Guid, AllocationLine> lines,
         IReadOnlyDictionary<Guid, decimal> detailTargets,
         IDictionary<Guid, decimal> remainingTargets,
-        ref decimal remainingReceipt)
+        ref decimal remainingReceipt,
+        bool fullDue)
     {
         var target = Math.Min(remainingTargets[detail.Id], remainingReceipt);
         if (target <= 0m)
             return;
 
-        // Full Due and non-Full Due both use the same deterministic oldest-due-first order.
-        // Full Due controls the business interpretation of the sequence: each due is filled
-        // up to its outstanding balance before the next due is considered.
-        foreach (var due in candidates
-                     .Where(x => x.DueType == detail.DueType)
-                     .OrderBy(x => x.AccountNumber, StringComparer.Ordinal)
-                     .ThenBy(x => x.DueDate)
-                     .ThenBy(x => x.Id))
+        // Full Due fills each matching due in the configured traversal order. When
+        // disabled, date is the primary key across contracts as required by the rule.
+        var dueOrder = fullDue
+            ? candidates.Where(x => x.DueType == detail.DueType)
+                .OrderBy(x => x.AccountNumber, StringComparer.Ordinal)
+                .ThenBy(x => x.DueDate)
+                .ThenBy(x => x.Id)
+            : candidates.Where(x => x.DueType == detail.DueType)
+                .OrderBy(x => x.DueDate)
+                .ThenBy(x => x.AccountNumber, StringComparer.Ordinal)
+                .ThenBy(x => x.Id);
+
+        foreach (var due in dueOrder)
         {
             if (target == 0m || remainingReceipt == 0m)
                 break;

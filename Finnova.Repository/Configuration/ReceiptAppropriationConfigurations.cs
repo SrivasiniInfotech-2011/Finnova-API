@@ -13,6 +13,8 @@ public sealed class ReceiptAppropriationConfiguration : IEntityTypeConfiguration
         b.Property(x => x.Status).HasConversion<string>().HasMaxLength(20).IsRequired();
         foreach (var p in new[] { nameof(ReceiptAppropriation.ReceiptAmount), nameof(ReceiptAppropriation.DueAllocationTotal), nameof(ReceiptAppropriation.AdvanceAccountAmount), nameof(ReceiptAppropriation.ResidualAmount) }) b.Property<decimal>(p).HasPrecision(18, 2);
         b.Property(x => x.RuleDirection).HasConversion<string>().HasMaxLength(20);
+        b.Property(x => x.ResolverContractVersion).HasMaxLength(50);
+        b.Property(x => x.RuleEvidenceJson).HasMaxLength(4000);
         b.Property(x => x.RowVersion).IsRowVersion().IsConcurrencyToken();
         b.HasIndex(x => x.ReceiptId).IsUnique(); b.HasIndex(x => x.ClientRequestId).IsUnique();
         b.HasMany(x => x.Allocations).WithOne(x => x.ReceiptAppropriation).HasForeignKey(x => x.ReceiptAppropriationId).OnDelete(DeleteBehavior.Cascade);
@@ -46,6 +48,8 @@ public sealed class AppropriationAuditEntryConfiguration : IEntityTypeConfigurat
     {
         b.ToTable("appropriation_audit_entries"); b.HasKey(x => x.Id); b.HasIndex(x => x.ReceiptAppropriationId).IsUnique(); b.HasIndex(x => x.ClientRequestId).IsUnique();
         b.Property(x => x.Mode).HasMaxLength(20).IsRequired(); b.Property(x => x.Actor).HasMaxLength(200).IsRequired(); b.Property(x => x.CorrelationId).HasMaxLength(100).IsRequired();
+        b.Property(x => x.ResolverContractVersion).HasMaxLength(50);
+        b.Property(x => x.RuleEvidenceJson).HasMaxLength(4000);
         foreach (var p in new[] { nameof(AppropriationAuditEntry.DueAllocationTotal), nameof(AppropriationAuditEntry.AdvanceAccountAmount), nameof(AppropriationAuditEntry.ResidualAmount) }) b.Property<decimal>(p).HasPrecision(18, 2);
     }
 }

@@ -6,10 +6,14 @@ public static class ReceiptAppropriationAdapterRegistration
 {
     public static IServiceCollection AddReceiptAppropriationAdapters(this IServiceCollection services)
     {
-        // Replace these registrations with the concrete FINNOVA-61, due-ledger, rule-master,
-        // Advance Account, and scope adapters supplied by their owning modules. Do not register
-        // in-memory or duplicate receipt/due/rule sources here.
-        throw new InvalidOperationException(
-            "FINNOVA-62 adapters are unresolved. Register the authoritative Receipt, due-ledger, rule-master, Advance Account, and scope implementations before enabling the feature.");
+        // These fail-closed adapters keep the exposed API deterministic until each
+        // authoritative owner supplies its production contract. They do not create
+        // local receipt, due, rule, Advance Account, or scope data.
+        services.AddScoped<IReceiptContextPort, UnconfiguredReceiptContextPort>();
+        services.AddScoped<IPendingDuePort, UnconfiguredPendingDuePort>();
+        services.AddScoped<IAppropriationRuleResolver, UnconfiguredAppropriationRuleResolver>();
+        services.AddScoped<IAdvanceAccountPort, UnconfiguredAdvanceAccountPort>();
+        services.AddScoped<IAppropriationScopeResolver, UnconfiguredAppropriationScopeResolver>();
+        return services;
     }
 }

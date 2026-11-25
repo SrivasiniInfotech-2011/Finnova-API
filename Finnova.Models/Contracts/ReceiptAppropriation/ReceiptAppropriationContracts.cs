@@ -8,8 +8,16 @@ public sealed record ReceiptAppropriationDueResponse(
     string Currency, string DueVersion, Guid? RuleDetailId = null, int? RuleOrder = null,
     decimal? TargetAmount = null);
 
-public sealed record AppropriationRuleDetailResponse(Guid Id, CashFlowDueType CashFlowDueType, decimal Percentage, int Order);
-public sealed record AppropriationRuleSummary(Guid RuleId, string Version, AppropriationDirection Direction, bool FullDue, IReadOnlyList<AppropriationRuleDetailResponse> Details);
+public sealed record AppropriationRuleDetailResponse(Guid Id, CashFlowDueType CashFlowDueType, decimal Percentage, int Order, string CashFlowDueTypeCode = "");
+public sealed record AppropriationRuleSummary(
+    Guid RuleId,
+    string Version,
+    AppropriationDirection Direction,
+    bool FullDue,
+    IReadOnlyList<AppropriationRuleDetailResponse> Details,
+    string ResolverContractVersion = "",
+    Guid? MatchedLineOfBusinessId = null,
+    bool UsedGlobalFallback = false);
 public sealed record AppropriationTotals(decimal ReceiptAmount, decimal DueAllocationTotal, decimal AdvanceAccountAmount, decimal ResidualAmount, bool Reconciles);
 public sealed record AppropriationPreviewResponse(
     Guid ReceiptId, Guid CustomerId, Guid CompanyId, Guid LineOfBusinessId, decimal ReceiptDocumentAmount,

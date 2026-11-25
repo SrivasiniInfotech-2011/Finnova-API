@@ -1,4 +1,5 @@
 ﻿using System.Security.Claims;
+using System.Text.Json;
 using Finnova.Models.Contracts.ReceiptAppropriation;
 using Finnova.Models.Domain.Entities;
 using Finnova.Models.Domain.Enums;
@@ -125,8 +126,11 @@ public sealed class ShowAppropriationQueryHandler(
         return new(
             receipt.Id, receipt.CustomerId, receipt.CompanyId, receipt.LineOfBusinessId, receipt.Amount,
             items, ordered.Count, q.Page, q.PageSize, totalPages,
-            new(receipt.Amount, 0m, 0m, receipt.Amount, true), receipt.Version, Fingerprint(ordered));
+            new(receipt.Amount, 0m, 0m, receipt.Amount, true), receipt.Version, Fingerprint(receipt, ordered));
     }
+
+    internal static string Fingerprint(ReceiptContext receipt, IEnumerable<PendingDueProjection> dues)
+        => $"{receipt.Version}|{Fingerprint(dues)}";
 
     internal static string Fingerprint(IEnumerable<PendingDueProjection> dues)
         => string.Join('|', AppropriationCalculator.Order(dues).Select(x => $"{x.Id}:{x.Version}"));
@@ -135,17 +139,18 @@ public sealed class ShowAppropriationQueryHandler(
 public sealed class SuggestAppropriationQueryHandler(
     IReceiptContextPort receipts,
     IPendingDuePort dues,
-    IAppropriationRulePort rules,
+    IAppropriationRuleResolver rules,
     IAppropriationScopeResolver scope) : IRequestHandler<SuggestAppropriationQuery, AppropriationPreviewResponse>
 {
     public async Task<AppropriationPreviewResponse> Handle(SuggestAppropriationQuery q, CancellationToken ct)
     {
         var (receipt, source) = await AppropriationAccess.LoadAsync(q.ReceiptId, q.User, receipts, dues, scope, ct);
-        var rule = await LoadRuleAsync(receipt, rules, ct);
+        var loadedRule = await LoadRuleAsync(receipt, rules, ct);
+        var rule = loadedRule.Rule;
         CalculationResult calculation;
         try
         {
-            calculation = AppropriationCalculator.Calculate(receipt.Amount, source, rule);
+            calculation = AppropriationCalculator.Calculate(receipt.Amount, source, rule!);
         }
         catch (InvalidOperationException ex)
         {
@@ -163,26 +168,53 @@ public sealed class SuggestAppropriationQueryHandler(
             rule.Direction,
             rule.FullDue,
             rule.Details.OrderBy(x => x.Order)
-                .Select(x => new AppropriationRuleDetailResponse(x.Id, x.DueType, x.Percentage, x.Order))
-                .ToArray());
+                .Select(x => new AppropriationRuleDetailResponse(x.Id, x.DueType, x.Percentage, x.Order, x.CashFlowDueTypeCode))
+                .ToArray(),
+            loadedRule.Evidence.ResolverContractVersion,
+            loadedRule.Evidence.LineOfBusinessId,
+            loadedRule.Evidence.UsedGlobalFallback);
         return new(
             receipt.Id, receipt.CustomerId, receipt.CompanyId, receipt.LineOfBusinessId, receipt.Amount,
             AppropriationMode.Suggest, lines, summary,
             new(receipt.Amount, calculation.DueTotal, calculation.Residual, calculation.Residual, calculation.Reconciles),
-            receipt.Version, rule.Version, ShowAppropriationQueryHandler.Fingerprint(source), DateTime.UtcNow, q.CorrelationId);
+            receipt.Version, rule.Version, ShowAppropriationQueryHandler.Fingerprint(receipt, source), DateTime.UtcNow, q.CorrelationId);
     }
 
-    internal static async Task<AppropriationRuleProjection> LoadRuleAsync(
+    internal static async Task<(AppropriationRuleProjection Rule, AppropriationRuleResolutionResult Evidence)> LoadRuleAsync(
         ReceiptContext receipt,
-        IAppropriationRulePort rules,
+        IAppropriationRuleResolver rules,
         CancellationToken ct)
     {
-        var matches = await rules.GetActiveAsync(receipt.CompanyId, receipt.LineOfBusinessId, ct);
-        if (matches.Count == 0)
-            throw new ReceiptAppropriationRuleException("No active appropriation rule is configured.");
-        if (matches.Count != 1)
-            throw new ReceiptAppropriationRuleException("Multiple active appropriation rules match the receipt.");
-        return matches[0];
+        var resolved = await rules.ResolveAsync(receipt.CompanyId, receipt.LineOfBusinessId, ct);
+        const string supportedResolverContract = "1.0";
+        if (!string.Equals(resolved.ResolverContractVersion, supportedResolverContract, StringComparison.Ordinal))
+            throw new ReceiptAppropriationRuleException("The FINNOVA-67 resolver contract version is not supported.");
+        if (!string.Equals(resolved.Status, "Resolved", StringComparison.Ordinal) ||
+            resolved.RuleId is null || resolved.RuleVersionId is null ||
+            resolved.Direction is null || resolved.FullDue is null ||
+            resolved.Details.Count == 0)
+        {
+            throw new ReceiptAppropriationRuleException(resolved.ErrorCode switch
+            {
+                "ERR-APPROP-RULE-NOT-FOUND" => "No active appropriation rule is configured.",
+                "ERR-APPROP-RULE-AMBIGUOUS" => "Multiple active appropriation rules match the receipt.",
+                _ => "The active FINNOVA-67 appropriation rule is invalid."
+            });
+        }
+
+        var rule = new AppropriationRuleProjection(
+            resolved.RuleId.Value,
+            resolved.VersionNumber?.ToString() ?? resolved.RuleVersionId.Value.ToString("N"),
+            resolved.CompanyId,
+            resolved.LineOfBusinessId ?? receipt.LineOfBusinessId,
+            resolved.Direction.Value,
+            resolved.FullDue.Value,
+            true,
+            resolved.Details.OrderBy(x => x.Order).ToArray(),
+            resolved.ResolverContractVersion,
+            resolved.LineOfBusinessId,
+            resolved.UsedGlobalFallback);
+        return (rule, resolved);
     }
 
     private static ReceiptAppropriationDueResponse ToResponse(AllocationLine x)
@@ -194,7 +226,7 @@ public sealed class SuggestAppropriationQueryHandler(
 public sealed class ConfirmAppropriationCommandHandler(
     IReceiptContextPort receipts,
     IPendingDuePort dues,
-    IAppropriationRulePort rules,
+    IAppropriationRuleResolver rules,
     IAdvanceAccountPort advance,
     IAppropriationScopeResolver scope,
     IReceiptAppropriationRepository repository,
@@ -217,10 +249,10 @@ public sealed class ConfirmAppropriationCommandHandler(
             throw new ReceiptAppropriationConflictException(ReceiptAppropriationErrorCodes.AlreadyConfirmed, "The receipt already has a confirmed appropriation.");
 
         var (receipt, source) = await AppropriationAccess.LoadAsync(c.ReceiptId, c.User, receipts, dues, scope, ct);
-        var currentFingerprint = ShowAppropriationQueryHandler.Fingerprint(source);
-        if (!string.IsNullOrWhiteSpace(c.Request.PreviewDueFingerprint) &&
+        var currentFingerprint = ShowAppropriationQueryHandler.Fingerprint(receipt, source);
+        if (string.IsNullOrWhiteSpace(c.Request.PreviewDueFingerprint) ||
             !string.Equals(c.Request.PreviewDueFingerprint, currentFingerprint, StringComparison.Ordinal))
-            throw new ReceiptAppropriationConflictException(ReceiptAppropriationErrorCodes.StaleData, "Pending Due data changed. Refresh the appropriation and retry.");
+            throw new ReceiptAppropriationConflictException(ReceiptAppropriationErrorCodes.StaleData, "Pending Due or Receipt data changed. Refresh the appropriation and retry.");
 
         var byId = source.ToDictionary(x => x.Id);
         var rows = c.Request.Allocations.ToArray();
@@ -233,19 +265,22 @@ public sealed class ConfirmAppropriationCommandHandler(
         if (rows.Any(x => x.AllocatedAmount > byId[x.DueId].OutstandingAmount))
             throw new ReceiptAppropriationReconciliationException("An allocation exceeds the current pending due balance.");
 
-        var rule = default(AppropriationRuleProjection);
+        AppropriationRuleProjection? rule = null;
+        AppropriationRuleResolutionResult? ruleEvidence = null;
         IReadOnlyDictionary<Guid, AllocationLine> suggestedLines = new Dictionary<Guid, AllocationLine>();
         if (c.Request.Mode == AppropriationMode.Suggest)
         {
-            rule = await SuggestAppropriationQueryHandler.LoadRuleAsync(receipt, rules, ct);
-            if (!string.IsNullOrWhiteSpace(c.Request.PreviewRuleVersion) &&
+            var loadedRule = await SuggestAppropriationQueryHandler.LoadRuleAsync(receipt, rules, ct);
+            rule = loadedRule.Rule;
+            ruleEvidence = loadedRule.Evidence;
+            if (string.IsNullOrWhiteSpace(c.Request.PreviewRuleVersion) ||
                 !string.Equals(c.Request.PreviewRuleVersion, rule.Version, StringComparison.Ordinal))
                 throw new ReceiptAppropriationConflictException(ReceiptAppropriationErrorCodes.StaleData, "The appropriation rule changed. Refresh the suggestion and retry.");
 
             CalculationResult calculation;
             try
             {
-                calculation = AppropriationCalculator.Calculate(receipt.Amount, source, rule);
+                calculation = AppropriationCalculator.Calculate(receipt.Amount, source, rule!);
             }
             catch (InvalidOperationException ex)
             {
@@ -273,6 +308,17 @@ public sealed class ConfirmAppropriationCommandHandler(
                 throw new ReceiptAppropriationAdvanceAccountException("The active Advance Account is not configured for INR.");
         }
 
+        var evidenceJson = ruleEvidence is null
+            ? null
+            : JsonSerializer.Serialize(new
+            {
+                ruleEvidence.ResolverContractVersion,
+                ruleEvidence.CompanyId,
+                ruleEvidence.LineOfBusinessId,
+                ruleEvidence.UsedGlobalFallback,
+                Details = ruleEvidence.Details.OrderBy(x => x.Order)
+            });
+
         var entity = new ReceiptAppropriationEntity
         {
             ReceiptId = receipt.Id,
@@ -289,6 +335,10 @@ public sealed class ConfirmAppropriationCommandHandler(
             RuleVersion = rule?.Version,
             RuleDirection = rule?.Direction,
             FullDue = rule?.FullDue,
+            ResolverContractVersion = ruleEvidence?.ResolverContractVersion,
+            MatchedLineOfBusinessId = ruleEvidence?.LineOfBusinessId,
+            UsedGlobalFallback = ruleEvidence?.UsedGlobalFallback,
+            RuleEvidenceJson = evidenceJson,
             ConfirmedBy = c.Actor,
             ConfirmedAtUtc = DateTime.UtcNow
         };
@@ -336,7 +386,11 @@ public sealed class ConfirmAppropriationCommandHandler(
             AdvanceAccountAmount = residual,
             ResidualAmount = residual,
             RuleId = entity.RuleId,
-            RuleVersion = entity.RuleVersion
+            RuleVersion = entity.RuleVersion,
+            ResolverContractVersion = entity.ResolverContractVersion,
+            MatchedLineOfBusinessId = entity.MatchedLineOfBusinessId,
+            UsedGlobalFallback = entity.UsedGlobalFallback,
+            RuleEvidenceJson = entity.RuleEvidenceJson
         };
 
         try
@@ -353,9 +407,24 @@ public sealed class ConfirmAppropriationCommandHandler(
         {
             throw new ReceiptAppropriationConflictException(ReceiptAppropriationErrorCodes.Concurrency, "The appropriation was changed by another request. Refresh and retry.");
         }
+        catch (DbUpdateException ex) when (IsUniqueConstraintConflict(ex))
+        {
+            var code = ex.ToString().Contains("ClientRequestId", StringComparison.OrdinalIgnoreCase)
+                ? ReceiptAppropriationErrorCodes.IdempotencyConflict
+                : ReceiptAppropriationErrorCodes.AlreadyConfirmed;
+            var message = code == ReceiptAppropriationErrorCodes.IdempotencyConflict
+                ? "The client request identifier was already used by another confirmation."
+                : "The receipt already has a confirmed appropriation.";
+            throw new ReceiptAppropriationConflictException(code, message);
+        }
 
         return Map(entity, c.CorrelationId, audit.Id);
     }
+
+    private static bool IsUniqueConstraintConflict(DbUpdateException exception)
+        => exception.ToString().Contains("duplicate", StringComparison.OrdinalIgnoreCase) ||
+           exception.ToString().Contains("unique", StringComparison.OrdinalIgnoreCase) ||
+           exception.ToString().Contains("IX_receipt_appropriations", StringComparison.OrdinalIgnoreCase);
 
     private static void ValidateRequestShape(ConfirmAppropriationRequest request)
     {
@@ -383,7 +452,7 @@ public sealed class ConfirmAppropriationCommandHandler(
             requested.Where((x, index) => x.DueId != persisted[index].PendingDueId || x.AllocatedAmount != persisted[index].AllocatedAmount).Any())
             return false;
 
-        return existing.AdvanceAccountAmount == 0m || command.Request.AcceptResidualTransfer;
+        return existing.AdvanceAccountAmount > 0m == command.Request.AcceptResidualTransfer;
     }
 
     private static ReceiptAppropriationDueResponse ToResponse(ReceiptAllocation x)

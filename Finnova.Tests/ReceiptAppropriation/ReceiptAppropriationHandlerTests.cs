@@ -25,7 +25,8 @@ public sealed class ReceiptAppropriationHandlerTests
         var duePort = DuePort(receipt, due);
         var scope = Scope(receipt);
         var request = new ConfirmAppropriationRequest(Guid.NewGuid(), AppropriationMode.Manual,
-            new[] { new ConfirmAllocationRequest(due.Id, 35000.01m) }, false);
+            new[] { new ConfirmAllocationRequest(due.Id, 35000.01m) }, false,
+            $"{receipt.Version}|{due.Id}:{due.Version}");
         var handler = Handler(receiptPort, duePort, scope);
 
         await Assert.ThrowsAsync<ReceiptAppropriationReconciliationException>(() => handler.Handle(
@@ -42,7 +43,8 @@ public sealed class ReceiptAppropriationHandlerTests
         var duePort = DuePort(receipt, due);
         var scope = Scope(receipt);
         var request = new ConfirmAppropriationRequest(Guid.NewGuid(), AppropriationMode.Manual,
-            new[] { new ConfirmAllocationRequest(due.Id, 40m) }, true);
+            new[] { new ConfirmAllocationRequest(due.Id, 40m) }, true,
+            $"{receipt.Version}|{due.Id}:{due.Version}");
         var handler = Handler(receiptPort, duePort, scope);
 
         await Assert.ThrowsAsync<ReceiptAppropriationAdvanceAccountException>(() => handler.Handle(
@@ -121,7 +123,7 @@ public sealed class ReceiptAppropriationHandlerTests
         Mock<IPendingDuePort> dues,
         Mock<IAppropriationScopeResolver> scope,
         IReceiptAppropriationRepository? repository = null)
-        => new(receipts.Object, dues.Object, Mock.Of<IAppropriationRulePort>(), Mock.Of<IAdvanceAccountPort>(),
+        => new(receipts.Object, dues.Object, Mock.Of<IAppropriationRuleResolver>(), Mock.Of<IAdvanceAccountPort>(),
             scope.Object, repository ?? Mock.Of<IReceiptAppropriationRepository>(), Mock.Of<IApplicationUnitOfWork>());
 
     private static Mock<IReceiptContextPort> ReceiptPort(ReceiptContext receipt)

@@ -19,6 +19,60 @@ public sealed class AppropriationCalculatorTests
         return (result.Lines.All(x => x.AllocatedAmount >= 0m && x.AllocatedAmount <= x.OutstandingAmount) && result.Reconciles).ToProperty();
     }
 
+    // Feature: receipt-appropriation-engine, Property 2: Exact monetary reconciliation
+    [Property(MaxTest = 100)]
+    public Property CalculationsReconcileToTheReceipt(PositiveInt amount)
+    {
+        var receipt = amount.Get % 100000 + 1m;
+        var result = AppropriationCalculator.Calculate(receipt,
+            new[] { Due(CashFlowDueType.Installment, Math.Round(receipt / 3m, 2), "ACC-1") },
+            Rule((CashFlowDueType.Installment, 100m)));
+        return (result.Reconciles && result.DueTotal + result.Residual == receipt).ToProperty();
+    }
+
+    // Feature: receipt-appropriation-engine, Property 3: Stable deterministic ordering
+    [Property(MaxTest = 100)]
+    public Property OrderingIsStable(NonNegativeInt seed)
+    {
+        var first = Due(CashFlowDueType.Installment, 10m, "ACC-1");
+        var second = Due(CashFlowDueType.ODI, 10m, "ACC-2");
+        var ordered = AppropriationCalculator.Order(seed.Get % 2 == 0 ? new[] { second, first } : new[] { first, second });
+        return (ordered[0].AccountNumber == "ACC-1" && ordered[1].AccountNumber == "ACC-2").ToProperty();
+    }
+
+    // Feature: receipt-appropriation-engine, Property 4: Direction and detail-order conformance
+    [Property(MaxTest = 100)]
+    public Property AppliedDetailOrdersAreConfigured(NonNegativeInt amount)
+    {
+        var receipt = amount.Get % 1000 + 1m;
+        var result = AppropriationCalculator.Calculate(receipt,
+            new[] { Due(CashFlowDueType.Installment, receipt, "ACC-1"), Due(CashFlowDueType.ODI, receipt, "ACC-2") },
+            Rule((CashFlowDueType.Installment, 50m), (CashFlowDueType.ODI, 50m)));
+        return result.Lines.Select(x => x.RuleOrder ?? 0).SequenceEqual(result.Lines.Select(x => x.RuleOrder ?? 0).Order()).ToProperty();
+    }
+
+    // Feature: receipt-appropriation-engine, Property 5: Suggest repeatability
+    [Property(MaxTest = 100)]
+    public Property CalculationIsRepeatable(PositiveInt amount)
+    {
+        var receipt = amount.Get % 100000 + 1m;
+        var dues = new[] { Due(CashFlowDueType.Installment, receipt, "ACC-1") };
+        var rule = Rule((CashFlowDueType.Installment, 75m));
+        var first = AppropriationCalculator.Calculate(receipt, dues, rule);
+        var second = AppropriationCalculator.Calculate(receipt, dues, rule);
+        return (first.Lines.SequenceEqual(second.Lines) && first.DueTotal == second.DueTotal && first.Residual == second.Residual).ToProperty();
+    }
+
+    // Feature: receipt-appropriation-engine, Property 6: Percentage rounding remains bounded
+    [Property(MaxTest = 100)]
+    public Property RoundedAllocationsRemainBounded(PositiveInt amount)
+    {
+        var receipt = amount.Get % 100000 + 1m;
+        var due = Due(CashFlowDueType.Installment, receipt, "ACC-1");
+        var result = AppropriationCalculator.Calculate(receipt, new[] { due }, Rule((CashFlowDueType.Installment, 33.33m)));
+        return (result.Lines.All(x => x.AllocatedAmount <= x.OutstandingAmount) && result.DueTotal <= receipt).ToProperty();
+    }
+
     [Fact]
     public void OrdersByAccountTypeDateAndId()
     {
@@ -102,22 +156,43 @@ public sealed class AppropriationCalculatorTests
         Assert.Equal(2, result.Lines.Single(x => x.DueType == CashFlowDueType.ODI).RuleOrder);
     }
 
+    [Fact]
+    public void DisabledFullDueUsesOldestDueAcrossContracts()
+    {
+        var dues = new[]
+        {
+            Due(CashFlowDueType.Installment, 100m, "Z", dueDate: new DateOnly(2026, 2, 1)),
+            Due(CashFlowDueType.Installment, 100m, "A", dueDate: new DateOnly(2026, 1, 1))
+        };
+        var result = AppropriationCalculator.Calculate(100m, dues, Rule(
+            AppropriationDirection.Vertical, false, (CashFlowDueType.Installment, 100m)));
+        Assert.Single(result.Lines);
+        Assert.Equal(new DateOnly(2026, 1, 1), result.Lines.Single().DueDate);
+    }
+
     private static PendingDueProjection Due(
         CashFlowDueType type,
         decimal amount,
         string accountNumber,
         Guid? accountId = null,
-        Guid? customerId = null)
+        Guid? customerId = null,
+        DateOnly? dueDate = null)
         => new(Guid.NewGuid(), accountId ?? Guid.NewGuid(), accountNumber, customerId ?? Guid.NewGuid(), type,
-            new DateOnly(2026, 1, 1), amount, "Collectible", "v1");
+            dueDate ?? new DateOnly(2026, 1, 1), amount, "Collectible", "v1");
 
     private static AppropriationRuleProjection Rule(
         params (CashFlowDueType Type, decimal Percentage)[] details)
-        => Rule(AppropriationDirection.Vertical, details);
+        => Rule(AppropriationDirection.Vertical, true, details);
 
     private static AppropriationRuleProjection Rule(
         AppropriationDirection direction,
         params (CashFlowDueType Type, decimal Percentage)[] details)
-        => new(Guid.NewGuid(), "v1", Guid.NewGuid(), Guid.NewGuid(), direction, true, true,
+        => Rule(direction, true, details);
+
+    private static AppropriationRuleProjection Rule(
+        AppropriationDirection direction,
+        bool fullDue,
+        params (CashFlowDueType Type, decimal Percentage)[] details)
+        => new(Guid.NewGuid(), "v1", Guid.NewGuid(), Guid.NewGuid(), direction, fullDue, true,
             details.Select((x, i) => new RuleDetailProjection(Guid.NewGuid(), x.Type, x.Percentage, i + 1)).ToArray());
 }
