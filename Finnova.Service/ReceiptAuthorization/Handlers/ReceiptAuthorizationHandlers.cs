@@ -145,12 +145,16 @@ public sealed class GetReceiptPrintEligibilityHandler(
 {
     public async Task<ReceiptPrintEligibilityResponse> Handle(GetReceiptPrintEligibilityQuery request, CancellationToken cancellationToken)
     {
+        var candidate = await repository.GetScopeCandidateAsync(request.ReceiptId, cancellationToken)
+            ?? throw ReceiptAuthorizationNotFoundException.ForReceipt(request.ReceiptId);
+        if (!await scopePort.CanPrintAsync(request.ActorId, candidate.CompanyId, candidate.CollectionBranchId, cancellationToken))
+            throw new ReceiptAuthorizationForbiddenException("You are not authorized to print this receipt.");
+
         var receipt = await repository.GetForDecisionAsync(request.ReceiptId, cancellationToken)
             ?? throw ReceiptAuthorizationNotFoundException.ForReceipt(request.ReceiptId);
-        var canPrintScope = await scopePort.CanPrintAsync(request.ActorId, receipt.CompanyId, receipt.BranchId, cancellationToken);
         var gate = ReceiptAuthorizationRules.EvaluatePrint(receipt.AuthorizationDecision, receipt.PostingStatus,
-            receipt.CanonicalJournalId, receipt.CanonicalJournalId.HasValue && receipt.PostingFailureCode != "INTEGRITY_MISMATCH",
-            receipt.PostingFailureCode == "INTEGRITY_MISMATCH", canPrintScope);
+            receipt.CanonicalJournalId, receipt.PrintingUnlockedAtUtc.HasValue && receipt.PostingFailureCode != "INTEGRITY_MISMATCH",
+            receipt.PostingFailureCode == "INTEGRITY_MISMATCH", true);
         return ReceiptAuthorizationMapper.Print(receipt.Id, gate.Allowed, gate.ReasonCode, gate.EnglishReason,
             receipt.PostingRequestId, receipt.CanonicalJournalId);
     }
@@ -178,19 +182,24 @@ public sealed class AuthorizeReceiptHandler(
             throw new ReceiptAuthorizationBusinessRuleException(ReceiptAuthorizationMessages.MakerCannotAuthorizeOwnReceipt,
                 ReceiptAuthorizationRuleKeys.MakerCannotAuthorizeOwnReceipt);
 
-        var lineContexts = receipt.Lines.OrderBy(x => x.LineNo)
-            .Select(x => new ReceiptWorkflowLineContext(x.Id, receipt.CompanyId, receipt.LineOfBusinessId, receipt.BranchId,
-                Guid.Empty, receipt.ReceiptType.ToString(), receipt.ReceiptFrom.ToString(), receipt.ValueDate.ToString("yyyy-MM-dd")))
-            .ToArray();
-        var workflow = await workflowPort.ResolveAsync(receipt.Id, lineContexts, cancellationToken);
-        if (!workflow.AuthorizationRequired)
-            throw new ReceiptAuthorizationBusinessRuleException("This receipt does not require authorization.", ReceiptAuthorizationRuleKeys.InvalidAuthorizationState);
-
         var branches = await accountBranchPort.ResolveForAccountsAsync(receipt.Lines.Select(x => x.LoanAccountId).ToArray(), cancellationToken);
         var branchContexts = ReceiptBranchRules.Build(receipt.CompanyId, receipt.BranchId,
             receipt.Lines.OrderBy(x => x.LineNo).Select(x => (x.Id, x.LoanAccountId, x.Amount, x.ComponentCode)).ToArray(),
             branches, receipt.ValueDate.ToString("yyyy-MM-dd"));
         InterBranchContractValidator.Validate(branchContexts, receipt.DocAmount);
+
+        var lineContexts = branchContexts.Select(x => new ReceiptWorkflowLineContext(x.LineId, receipt.CompanyId,
+            receipt.LineOfBusinessId, x.CollectionBranchId, x.AccountBranchId, receipt.ReceiptType.ToString(),
+            receipt.ReceiptFrom.ToString(), receipt.ValueDate.ToString("yyyy-MM-dd"))).ToArray();
+        var workflow = await workflowPort.ResolveAsync(receipt.Id, lineContexts, cancellationToken);
+        if (!workflow.AuthorizationRequired || workflow.ConfigurationConflict)
+            throw new ReceiptAuthorizationBusinessRuleException(
+                workflow.ConfigurationConflict
+                    ? "Workflow configuration is conflicting."
+                    : "This receipt does not require authorization.",
+                workflow.ConfigurationConflict
+                    ? ReceiptAuthorizationRuleKeys.WorkflowConfigurationConflict
+                    : ReceiptAuthorizationRuleKeys.InvalidAuthorizationState);
         foreach (var context in branchContexts.Where(x => x.Relationship == ReceiptBranchRelationship.InterBranch))
         {
             var configuration = await interBranchPort.ResolveAsync(receipt.CompanyId, context.CollectionBranchId,
@@ -229,6 +238,9 @@ public sealed class AuthorizeReceiptHandler(
             AuthorizationDecision.PendingAuthorization, PostingStatus.NotSubmitted, AuthorizationDecision.Authorized,
             PostingStatus.PostingPending, command.ActorId, now, command.Request.DecisionReason, workflow.RuleId,
             workflow.RuleVersion, inserted.RequestId, prepared.SchemaVersion, prepared.PayloadHash, cancellationToken);
+        if (changed != 1)
+            throw new ReceiptAuthorizationConflictException("The receipt was changed or already decided. Refresh and retry.",
+                ReceiptAuthorizationRuleKeys.InvalidAuthorizationState);
         var response = ReceiptAuthorizationMapper.Decision(receipt.Id, AuthorizationDecision.Authorized, PostingStatus.PostingPending,
             command.ActorId, now, command.Request.ExpectedVersion, command.Request.ClientRequestId, inserted.RequestId, null,
             "Receipt authorized; posting is pending.") with { PrintingAllowed = false };

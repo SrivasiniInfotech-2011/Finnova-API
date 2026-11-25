@@ -52,7 +52,18 @@ public static class AppropriationCalculator
                 ValidateMoney(x.OutstandingAmount, nameof(source)), 0m, null, null, null, x.Version));
         var details = rule.Details.OrderBy(x => x.Order).ToArray();
         var remainingReceipt = Money(receiptAmount);
-        var detailTargets = details.ToDictionary(x => x.Id, x => Money(receiptAmount * x.Percentage / 100m));
+        var detailTargets = new Dictionary<Guid, decimal>(details.Length);
+        var roundedTargetTotal = 0m;
+        var percentagesTotal = details.Sum(x => x.Percentage);
+        for (var index = 0; index < details.Length; index++)
+        {
+            var detail = details[index];
+            var target = index == details.Length - 1 && percentagesTotal == 100m
+                ? Math.Max(0m, Money(receiptAmount - roundedTargetTotal))
+                : Money(receiptAmount * detail.Percentage / 100m);
+            detailTargets[detail.Id] = target;
+            roundedTargetTotal = Money(roundedTargetTotal + target);
+        }
         var remainingTargets = detailTargets.ToDictionary(x => x.Key, x => x.Value);
 
         if (!rule.FullDue)

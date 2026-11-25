@@ -100,6 +100,27 @@ public sealed class AppropriationCalculatorTests
     }
 
     [Fact]
+    public void CarriesPercentageRoundingRemainderToTheFinalConfiguredDetail()
+    {
+        var dues = new[]
+        {
+            Due(CashFlowDueType.Installment, 1m, "ACC-1"),
+            Due(CashFlowDueType.Principal, 1m, "ACC-1"),
+            Due(CashFlowDueType.Interest, 1m, "ACC-1")
+        };
+
+        var result = AppropriationCalculator.Calculate(0.01m, dues, Rule(
+            (CashFlowDueType.Installment, 33.33m),
+            (CashFlowDueType.Principal, 33.33m),
+            (CashFlowDueType.Interest, 33.34m)));
+
+        Assert.Equal(0.01m, result.DueTotal);
+        Assert.Equal(0m, result.Residual);
+        Assert.Equal(CashFlowDueType.Interest, Assert.Single(result.Lines).DueType);
+        Assert.Equal(0.01m, result.Lines[0].AllocatedAmount);
+    }
+
+    [Fact]
     public void EmptyDueCollectionLeavesTheFullReceiptAsResidual()
     {
         var result = AppropriationCalculator.Calculate(1000m, Array.Empty<PendingDueProjection>(), Rule((CashFlowDueType.Installment, 100m)));

@@ -236,6 +236,9 @@ public sealed class ConfirmAppropriationCommandHandler(
     {
         ValidateRequestShape(c.Request);
 
+        // Resolve the receipt and business scope before any idempotency lookup. A known
+        // client key must not reveal an appropriation to an out-of-scope caller.
+        var (receipt, source) = await AppropriationAccess.LoadAsync(c.ReceiptId, c.User, receipts, dues, scope, ct);
         var existingByRequest = await repository.FindByClientRequestIdAsync(c.Request.ClientRequestId, ct);
         if (existingByRequest is not null)
         {
@@ -248,7 +251,6 @@ public sealed class ConfirmAppropriationCommandHandler(
         if (existingForReceipt is not null)
             throw new ReceiptAppropriationConflictException(ReceiptAppropriationErrorCodes.AlreadyConfirmed, "The receipt already has a confirmed appropriation.");
 
-        var (receipt, source) = await AppropriationAccess.LoadAsync(c.ReceiptId, c.User, receipts, dues, scope, ct);
         var currentFingerprint = ShowAppropriationQueryHandler.Fingerprint(receipt, source);
         if (string.IsNullOrWhiteSpace(c.Request.PreviewDueFingerprint) ||
             !string.Equals(c.Request.PreviewDueFingerprint, currentFingerprint, StringComparison.Ordinal))
