@@ -1,0 +1,18 @@
+{
+  "verdict": "CHANGES_REQUESTED",
+  "findings": [
+    {
+      "file": "Finnova.Repository/Migrations/20261126144343_AddChallanRuleSetDepositBankMapping.Designer.cs; Finnova.Repository/Migrations/20261126144421_AddChallanProcessingPayInSlip.Designer.cs",
+      "line": "1611, 1651, 1686, 1738, 1860, 1901, 1937, 3463, 6435",
+      "issue": "The rule-set migration body owns four challan tables and the processing migration body owns five, but both unchanged designers still model all nine challan tables. The migration metadata is therefore inconsistent with the reconciled ordered chain.",
+      "correction": "Regenerate both designers from the final ordered migrations. The first designer must contain the post-migration model with only the four rule-set tables, and the second must add only the five processing tables. Regenerate FinnovaDbContextModelSnapshot.cs after the final ownership and dependency decisions."
+    },
+    {
+      "file": "Finnova.Repository/Migrations/20261123171512_AddReceiptProcessing.Designer.cs; Finnova.Repository/Migrations/20261123171512_AddReceiptProcessing.cs; Finnova.Repository/Configuration/ReceiptConfiguration.cs; .agents/tasks/migration-reconcile/deployment-report.md",
+      "line": "Designer 3245, 5193, 5600; migration 65-86, 234-246, 126; configuration 11-18, 64-67; report 135-140, 163-167",
+      "issue": "The receipt designer maps PascalCase receipt tables and stale column metadata while the migration and current configuration use lowercase tables and current conversions. Deployment also remains incomplete: EF failed on the receipt foreign key to the absent Customers table, and post-failure verification confirms the role and challan tables were rolled back and remain absent.",
+      "correction": "Resolve the missing Customers baseline/schema ownership and ordering without removing the legitimate foreign key or fabricating history. Then regenerate the receipt migration designer and snapshot to match the final receipt migration/configuration, regenerate and inspect the exact-range SQL, and only then retry deployment and the required post-deployment role/challan and smoke checks."
+    }
+  ],
+  "reviewDoc": "e:\\Finnova\\Finnova-API\\.agents\\tasks\\migration-reconcile\\review.md"
+}

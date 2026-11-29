@@ -1,5 +1,6 @@
 ﻿using Finnova.Models.Contracts.Common;
 using Finnova.Models.Contracts.OrganizationHierarchy;
+using Finnova.Service.Authorization;
 using Finnova.Service.OrganizationHierarchy.Commands.CreateOrganizationNode;
 using Finnova.Service.OrganizationHierarchy.Commands.DeleteOrganizationNode;
 using Finnova.Service.OrganizationHierarchy.Commands.UpdateOrganizationNode;
@@ -30,8 +31,7 @@ public class OrganizationHierarchyController : ControllerBase
     /// <param name="pageSize">Page Size</param>
     /// <returns></returns>
     [HttpGet]
-    [Authorize(Policy = "SystemAdmin")]
-    [ProducesResponseType(typeof(PaginatedResponse<OrganizationNodeResponse>), StatusCodes.Status200OK)]
+    [Authorize(Policy = ProgramAccessPolicyNames.OrganizationHierarchyQuery)]
     public async Task<ActionResult<PaginatedResponse<OrganizationNodeResponse>>> GetPaged(
         [FromQuery] string? search, [FromQuery] int page = 1, [FromQuery] int pageSize = 20)
         => Ok(await _mediator.Send(new GetOrganizationNodesPagedQuery(search, page, pageSize)));
@@ -44,8 +44,7 @@ public class OrganizationHierarchyController : ControllerBase
     /// <param name="pageSize">Page Size</param>
     /// <returns></returns>
     [HttpGet("tree")]
-    [Authorize(Policy = "SystemAdmin")]
-    [ProducesResponseType(typeof(List<OrganizationNodeTreeResponse>), StatusCodes.Status200OK)]
+    [Authorize(Policy = ProgramAccessPolicyNames.OrganizationHierarchyQuery)]
     public async Task<ActionResult<List<OrganizationNodeTreeResponse>>> GetOrganizationNodeTree()
         => Ok(await _mediator.Send(new GetHierarchyTreeQuery()));
 
@@ -57,8 +56,7 @@ public class OrganizationHierarchyController : ControllerBase
     /// <param name="pageSize">Page Size</param>
     /// <returns></returns>
     [HttpGet("{id:guid}/children")]
-    [Authorize(Policy = "SystemAdmin")]
-    [ProducesResponseType(typeof(List<OrganizationNodeResponse>), StatusCodes.Status200OK)]
+    [Authorize(Policy = ProgramAccessPolicyNames.OrganizationHierarchyQuery)]
     public async Task<ActionResult<List<OrganizationNodeResponse>>> GetOrganizationNodeChildren(Guid id)
         => Ok(await _mediator.Send(new GetNodeChildrenQuery(id)));
 
@@ -68,8 +66,7 @@ public class OrganizationHierarchyController : ControllerBase
     /// <param name="r"></param>
     /// <returns></returns>
     [HttpPost]
-    [Authorize(Policy = "SystemAdmin")]
-    [ProducesResponseType(typeof(OrganizationNodeResponse), StatusCodes.Status201Created)]
+    [Authorize(Policy = ProgramAccessPolicyNames.OrganizationHierarchyAdd)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<ActionResult<OrganizationNodeResponse>> Create([FromBody] CreateOrganizationNodeRequest r)
@@ -81,8 +78,7 @@ public class OrganizationHierarchyController : ControllerBase
 
     /// <summary>Rename a nationality (R3). SystemAdmin only. 404 when missing.</summary>
     [HttpPut("{id:guid}")]
-    [Authorize(Policy = "SystemAdmin")]
-    [ProducesResponseType(typeof(OrganizationNodeResponse), StatusCodes.Status200OK)]
+    [Authorize(Policy = ProgramAccessPolicyNames.OrganizationHierarchyModify)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<OrganizationNodeResponse>> Update(Guid id, [FromBody] UpdateOrganizationNodeRequest r)
@@ -90,8 +86,7 @@ public class OrganizationHierarchyController : ControllerBase
 
     /// <summary>Leaf-only delete. SystemAdmin only. 404 when missing, 409 when the node has children.</summary>
     [HttpDelete("{id:guid}")]
-    [Authorize(Policy = "SystemAdmin")]
-    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [Authorize(Policy = ProgramAccessPolicyNames.OrganizationHierarchyDelete)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Delete(Guid id)
@@ -101,8 +96,7 @@ public class OrganizationHierarchyController : ControllerBase
     }
     /// <summary>Audit trail for a nationality, newest first (R4.4). Missing id yields [] (R4.5).</summary>
     [HttpGet("{id:guid}/audit")]
-    [Authorize(Policy = "SystemAdmin")]
-    [ProducesResponseType(typeof(List<OrganizationNodeAuditEntryResponse>), StatusCodes.Status200OK)]
+    [Authorize(Policy = ProgramAccessPolicyNames.OrganizationHierarchyQuery)]
     public async Task<ActionResult<List<OrganizationNodeAuditEntryResponse>>> GetAuditTrail(Guid id)
         => Ok(await _mediator.Send(new GetNodeAuditTrailQuery(id)));
 

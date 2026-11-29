@@ -15,6 +15,30 @@ public class Receipt
     public ReceiptEntryMode EntryMode { get; set; }
     public ReceiptType ReceiptType { get; set; }
     public ReceiptStatus Status { get; set; } = ReceiptStatus.PendingAuthorization;
+    public AuthorizationDecision AuthorizationDecision { get; set; } = AuthorizationDecision.PendingAuthorization;
+    public PostingStatus PostingStatus { get; set; } = PostingStatus.NotSubmitted;
+    public bool IsCancelled { get; set; }
+    public bool IsBounced { get; set; }
+    public bool IsChallaned { get; set; }
+    public Guid? ChallanId { get; set; }
+    public Guid? AuthorizationRuleId { get; set; }
+    public string? AuthorizationRuleVersion { get; set; }
+    public bool AuthorizationRequired { get; set; } = true;
+    public string? AuthorizationActorId { get; set; }
+    public string? AuthorizationActorDisplay { get; set; }
+    public DateTime? AuthorizationAtUtc { get; set; }
+    public string? AuthorizationReason { get; set; }
+    public string? RejectionReason { get; set; }
+    public Guid? PostingRequestId { get; set; }
+    public string? PostingSchemaVersion { get; set; }
+    public string? PostingPayloadHash { get; set; }
+    public Guid? CanonicalJournalId { get; set; }
+    public string? PostingFailureCode { get; set; }
+    public string? PostingFailureMessageSafe { get; set; }
+    public string? PostingRecoveryReference { get; set; }
+    public DateTime? PostingUpdatedAtUtc { get; set; }
+    public DateTime? PrintingUnlockedAtUtc { get; set; }
+
     public DateOnly DocDate { get; set; }
     public DateOnly ValueDate { get; set; }
 

@@ -1,5 +1,6 @@
 using Finnova.Repository;
 using Finnova.Service;
+using Finnova.Service.Authorization;
 using Finnova.Service.Assets.CodeGeneration;
 using Finnova.Service.Auth;
 using Finnova.Service.Auth.Commands.Login;
@@ -37,7 +38,13 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             RoleClaimType = ClaimTypes.Role
         };
     });
-builder.Services.AddAuthorization();
+builder.Services.AddAuthorization(options =>
+{
+    ProgramAccessCatalog.AddPolicies(options);
+    options.AddPolicy(ProgramAccessPolicyNames.GlobalAdministrative, policy =>
+        policy.RequireAuthenticatedUser().RequireAssertion(context =>
+            context.User.IsInRole("Admin") || context.User.IsInRole("SystemAdmin")));
+});
 
 // Repository (EF Core + PostgreSQL)
 var connectionString = builder.Configuration.GetConnectionString("FinnovaConnection");

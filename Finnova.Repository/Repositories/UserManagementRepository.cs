@@ -145,6 +145,36 @@ public class UserManagementRepository(FinnovaDbContext db)
             .Where(x => x.UserAccountId == userId)
             .ToListAsync(ct);
 
+    public async Task<(List<UserAccessAssignment> Rows, List<UserBranchAssociation> Branches)> GetEffectiveAccessAsync(
+        Guid userId, CancellationToken ct = default)
+    {
+        var isActive = await DbSet.AsNoTracking()
+            .AnyAsync(x => x.Id == userId && x.IsActive, ct);
+        if (!isActive)
+            return (new List<UserAccessAssignment>(), new List<UserBranchAssociation>());
+
+        var activeGroupIds = await Context.UserGroupMembers.AsNoTracking()
+            .Where(member => member.UserAccountId == userId)
+            .Join(Context.UserGroups.AsNoTracking().Where(x => x.IsActive),
+                member => member.UserGroupId,
+                group => group.Id,
+                (_, group) => group.Id)
+            .Distinct()
+            .ToListAsync(ct);
+
+        var rows = await Context.UserAccessAssignments.AsNoTracking()
+            .Where(x => x.UserAccountId == userId ||
+                        (x.UserGroupId.HasValue && activeGroupIds.Contains(x.UserGroupId.Value)))
+            .ToListAsync(ct);
+
+        var branches = await Context.UserBranchAssociations.AsNoTracking()
+            .Where(x => x.UserAccountId == userId ||
+                        (x.UserGroupId.HasValue && activeGroupIds.Contains(x.UserGroupId.Value)))
+            .ToListAsync(ct);
+
+        return (rows, branches);
+    }
+
     public async Task<List<ScreenProgram>> GetActiveProgramsAsync(CancellationToken ct = default)
         => await Context.ScreenPrograms.AsNoTracking()
             .Where(x => x.IsActive)

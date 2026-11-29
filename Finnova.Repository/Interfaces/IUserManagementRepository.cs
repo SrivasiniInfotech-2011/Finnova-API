@@ -37,6 +37,8 @@ public interface IUserManagementRepository
     Task<(List<UserAccessAssignment> Rows, List<UserBranchAssociation> Branches)> GetAccessAsync(
         Guid ownerUserId, Guid lobId, CancellationToken ct = default);
     Task<List<UserAccessAssignment>> GetAccessAssignmentsByUserAsync(Guid userId, CancellationToken ct = default);
+    Task<(List<UserAccessAssignment> Rows, List<UserBranchAssociation> Branches)> GetEffectiveAccessAsync(
+        Guid userId, CancellationToken ct = default);
     Task<List<ScreenProgram>> GetActiveProgramsAsync(CancellationToken ct = default);
 
     // Master lookups (lines_of_business / programs)

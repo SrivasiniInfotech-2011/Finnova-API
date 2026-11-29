@@ -1,6 +1,8 @@
 using MediatR;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Finnova.Models.Contracts.Organizations;
+using Finnova.Service.Authorization;
 using Finnova.Service.Organizations.Commands.CreateOrganization;
 using Finnova.Service.Organizations.Commands.UpdateOrganization;
 using Finnova.Service.Organizations.Queries.GetCurrentOrganization;
@@ -24,6 +26,7 @@ public class OrganizationsController : ControllerBase
     /// The product supports exactly one organization.
     /// </summary>
     [HttpGet("current")]
+    [Authorize(Policy = ProgramAccessPolicyNames.GlobalAdministrative)]
     public async Task<ActionResult<OrganizationResponse>> GetCurrent()
     {
         var result = await _mediator.Send(new GetCurrentOrganizationQuery());
@@ -31,6 +34,7 @@ public class OrganizationsController : ControllerBase
     }
 
     [HttpGet("{id:guid}")]
+    [Authorize(Policy = ProgramAccessPolicyNames.GlobalAdministrative)]
     public async Task<ActionResult<OrganizationResponse>> GetById(Guid id)
     {
         var result = await _mediator.Send(new GetOrganizationByIdQuery(id));
@@ -38,6 +42,7 @@ public class OrganizationsController : ControllerBase
     }
 
     [HttpPost]
+    [Authorize(Policy = ProgramAccessPolicyNames.GlobalAdministrative)]
     public async Task<ActionResult<OrganizationResponse>> Create([FromBody] CreateOrganizationRequest request)
     {
         var command = new CreateOrganizationCommand(
@@ -55,6 +60,7 @@ public class OrganizationsController : ControllerBase
     }
 
     [HttpPut("{id:guid}")]
+    [Authorize(Policy = ProgramAccessPolicyNames.GlobalAdministrative)]
     public async Task<ActionResult<OrganizationResponse>> Update(Guid id, [FromBody] UpdateOrganizationRequest request)
     {
         var command = new UpdateOrganizationCommand(

@@ -1,0 +1,67 @@
+Baseline captured: 2026-11-26 (workspace session date)
+
+Backend repository: e:\Finnova\Finnova-API
+Branch: main
+HEAD: 5e816be8aab64c20bc1e0262d26774b90b7d711e
+Status:
+## main...origin/main [ahead 6]
+ M .kiro/specs/challan-processing-pay-in-slip-generation/.config.kiro
+ M .kiro/specs/challan-processing-pay-in-slip-generation/design.md
+ M .kiro/specs/challan-processing-pay-in-slip-generation/tasks.md
+ M .kiro/specs/challan-rule-engine-deposit-bank-mapping/.config.kiro
+ M .kiro/specs/challan-rule-engine-deposit-bank-mapping/design.md
+ M .kiro/specs/challan-rule-engine-deposit-bank-mapping/tasks.md
+ M Finnova.ApiGateway/appsettings.json
+ M Finnova.Models/Domain/Entities/Receipt.cs
+ M Finnova.Models/Domain/Entities/ReceiptAuthorizationEntities.cs
+ M Finnova.Repository/Interfaces/IApplicationUnitOfWork.cs
+ M Finnova.SystemAdminService/Middleware/ExceptionHandlingMiddleware.cs
+?? .agents/tasks/receipt-completion-restart/
+?? .agents/tasks/receipt-four-features/
+?? Finnova.AccountsService/Controllers/ChallanProcessingController.cs
+?? Finnova.Models/Contracts/ChallanProcessing/
+?? Finnova.Models/Contracts/ChallanRuleSets/
+?? Finnova.Models/Domain/Entities/ChallanProcessingEntities.cs
+?? Finnova.Models/Domain/Entities/ChallanRuleSet.cs
+?? Finnova.Models/Domain/Entities/ChallanRuleSetAuditEntry.cs and ChallanRuleSetIdempotency.cs
+?? Finnova.Models/Domain/Entities/DraweeBankMappingRow.cs
+?? Finnova.Models/Domain/Enums/ChallanProcessingEnums.cs
+?? Finnova.Models/Domain/Enums/ChallanRuleSetLifecycle.cs
+?? Finnova.Models/Domain/Exceptions/ChallanProcessingExceptions.cs
+?? Finnova.Models/Domain/Exceptions/ChallanRuleSetExceptions.cs
+?? Finnova.Repository/Configuration/ChallanProcessingConfiguration.cs
+?? Finnova.Repository/Configuration/ChallanRuleSetConfiguration.cs
+?? Finnova.Repository/Interfaces/IChallanProcessingRepository.cs
+?? Finnova.Repository/Interfaces/IChallanRuleSetAuditRepository.cs and IChallanRuleSetIdempotencyRepository.cs
+?? Finnova.Repository/Interfaces/IChallanRuleSetRepository.cs
+?? Finnova.Repository/ReceiptAuthorization/
+?? Finnova.Repository/Repositories/ChallanProcessingRepository.cs
+?? Finnova.Repository/Repositories/ChallanRuleSetRepository.cs
+?? Finnova.Service/ChallanProcessing/
+?? Finnova.Service/ChallanRuleSet/
+?? Finnova.SystemAdminService/Controllers/ChallanRuleSetController.cs
+?? Finnova.Tests/ChallanProcessing/
+?? Finnova.Tests/ChallanRuleSet/
+
+Frontend repository: E:\Finnova\Finnova-UI\Finnova-UI
+Branch: main
+HEAD: 6d233c7c4e796ed957b8e5b11c409f788c101b17
+Status:
+## main...origin/main [ahead 6]
+ M src/components/Layout.tsx
+?? src/models/challanProcessing.model.ts
+?? src/models/challanRuleSet.model.ts
+?? src/pages/ChallanGeneration.test.tsx
+?? src/pages/ChallanGeneration.tsx
+?? src/pages/system-admin/
+?? src/services/challanProcessing.service.ts
+?? src/services/challanRuleSet.service.ts
+?? src/services/interfaces/challanProcessing.service.ts
+?? src/services/interfaces/challanRuleSet.service.ts
+?? src/services/mock/challanProcessing.service.ts
+?? src/services/mock/challanRuleSet.service.ts
+?? src/services/mock/receiptAuthorization.mock.ts,
+?? src/services/real/challanProcessing.service.ts
+?? src/services/real/challanRuleSet.service.ts
+
+Immediately visible blocker/risk: both repositories already contain extensive uncommitted changes, including files and specs for the two target features. All subsequent work must preserve these changes and distinguish prior work from new edits. No build/test was run in this preparation step, per instruction.

@@ -8,6 +8,7 @@ namespace Finnova.Tests.Unit;
 
 public class GetMyPermissionsQueryHandlerTests
 {
+    private static readonly Guid TestLobId = Guid.NewGuid();
     private static ScreenProgram Program(string name) =>
         new() { Id = Guid.NewGuid(), ProgramName = name, DisplayName = name, IsActive = true };
 
@@ -17,6 +18,8 @@ public class GetMyPermissionsQueryHandlerTests
         {
             Id = Guid.NewGuid(),
             UserAccountId = userId,
+            LineOfBusinessId = TestLobId,
+            RoleCenterName = "System Admin",
             ProgramId = programId,
             CanAdd = add,
             CanModify = modify,
@@ -30,8 +33,19 @@ public class GetMyPermissionsQueryHandlerTests
         var mock = new Mock<IUserManagementRepository>();
         mock.Setup(r => r.GetActiveProgramsAsync(It.IsAny<CancellationToken>()))
             .ReturnsAsync(active.ToList());
-        mock.Setup(r => r.GetAccessAssignmentsByUserAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync((rows ?? Enumerable.Empty<UserAccessAssignment>()).ToList());
+        mock.Setup(r => r.GetEffectiveAccessAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((
+                Rows: (rows ?? Enumerable.Empty<UserAccessAssignment>()).ToList(),
+                Branches: (rows ?? Enumerable.Empty<UserAccessAssignment>()).Select(row => new UserBranchAssociation
+                {
+                    UserAccountId = row.UserAccountId,
+                    UserGroupId = row.UserGroupId,
+                    LineOfBusinessId = row.LineOfBusinessId,
+                    IsAll = true,
+                    BranchCode = "ALL"
+                }).ToList()));
+        mock.Setup(r => r.GetActiveLinesOfBusinessAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new[] { new LineOfBusiness { Id = TestLobId, IsActive = true } }.ToList());
         return mock;
     }
 
@@ -55,7 +69,7 @@ public class GetMyPermissionsQueryHandlerTests
             Assert.True(p.CanDelete);
         });
         // Admin never reads the per-user rows.
-        repo.Verify(r => r.GetAccessAssignmentsByUserAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Never);
+        repo.Verify(r => r.GetEffectiveAccessAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Fact]

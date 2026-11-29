@@ -67,6 +67,67 @@ public class SystemAdminAppFactory : WebApplicationFactory<Finnova.SystemAdminSe
     /// Seeds a couple of rows required by the tests. Idempotent: only inserts rows not already
     /// present (the entity's HasData seed may already provide equivalents when the model is built).
     /// </summary>
+    private static void SeedProgramAccessUser(FinnovaDbContext db)
+    {
+        var userId = DevJwt.ProgramAccessUserId;
+        var program = db.ScreenPrograms.SingleOrDefault(x => x.ProgramName == "LookupMaster" && x.IsActive);
+        if (program is null)
+            return;
+
+        var lob = db.LinesOfBusiness.SingleOrDefault(x => x.LOB_Name == "Program Access Test LOB");
+        if (lob is null)
+        {
+            lob = new LineOfBusiness
+            {
+                Id = Guid.Parse("00000000-0000-0000-0000-000000000201"),
+                LOB_Name = "Program Access Test LOB",
+                LOB_Description = "Authorization integration scope",
+                IsActive = true
+            };
+            db.LinesOfBusiness.Add(lob);
+        }
+
+        if (!db.UserAccounts.Any(x => x.Id == userId))
+        {
+            db.UserAccounts.Add(new UserAccount
+            {
+                Id = userId,
+                UserCode = "PAT001",
+                UserName = "program-access-test",
+                Name = "Program Access Test",
+                PasswordHash = "test",
+                IsActive = true,
+                Role = UserRole.User
+            });
+        }
+
+        if (!db.UserAccessAssignments.Any(x => x.UserAccountId == userId && x.ProgramId == program.Id))
+        {
+            db.UserAccessAssignments.Add(new UserAccessAssignment
+            {
+                UserAccountId = userId,
+                LineOfBusinessId = lob.Id,
+                RoleCenterName = "System Admin",
+                ProgramId = program.Id,
+                RoleCode = "System Admin:LookupMaster",
+                CanQuery = true
+            });
+        }
+
+        if (!db.UserBranchAssociations.Any(x => x.UserAccountId == userId && x.LineOfBusinessId == lob.Id))
+        {
+            db.UserBranchAssociations.Add(new UserBranchAssociation
+            {
+                UserAccountId = userId,
+                LineOfBusinessId = lob.Id,
+                IsAll = true,
+                BranchCode = "ALL"
+            });
+        }
+
+        db.SaveChanges();
+    }
+
     private static void SeedTestData(FinnovaDbContext db)
     {
         var seedDate = new DateTime(2024, 1, 1, 0, 0, 0, DateTimeKind.Utc);
@@ -99,6 +160,7 @@ public class SystemAdminAppFactory : WebApplicationFactory<Finnova.SystemAdminSe
         EnsureRow("Origination", "MARITAL_STATUS", "SIN", "Single", 1, active: true, locked: false);
 
         db.SaveChanges();
+        SeedProgramAccessUser(db);
 
         if (!db.NumberingSchemes.Any(x =>
                 x.DocumentType == "CUSTOMER" && x.Scope == NumberScope.Global && x.ScopeId == null))

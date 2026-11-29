@@ -1,6 +1,8 @@
 using MediatR;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Finnova.Models.Contracts.Locations;
+using Finnova.Service.Authorization;
 using Finnova.Service.Locations.Commands.CreateLocation;
 using Finnova.Service.Locations.Commands.DeleteLocation;
 using Finnova.Service.Locations.Queries.GetLocationTree;
@@ -23,6 +25,7 @@ public class LocationsController : ControllerBase
     /// Returns the full location hierarchy as a nested tree.
     /// </summary>
     [HttpGet("tree")]
+    [Authorize(Policy = ProgramAccessPolicyNames.LocationQuery)]
     public async Task<ActionResult<List<LocationResponse>>> GetTree()
     {
         var result = await _mediator.Send(new GetLocationTreeQuery());
@@ -33,6 +36,7 @@ public class LocationsController : ControllerBase
     /// Returns locations at a specific hierarchy level (flat, for parent selection).
     /// </summary>
     [HttpGet("level/{level:int}")]
+    [Authorize(Policy = ProgramAccessPolicyNames.LocationQuery)]
     public async Task<ActionResult<List<LocationResponse>>> GetByLevel(int level)
     {
         var result = await _mediator.Send(new GetLocationsByLevelQuery(level));
@@ -40,6 +44,7 @@ public class LocationsController : ControllerBase
     }
 
     [HttpPost]
+    [Authorize(Policy = ProgramAccessPolicyNames.LocationAdd)]
     public async Task<ActionResult<LocationResponse>> Create([FromBody] CreateLocationRequest request)
     {
         var command = new CreateLocationCommand(
@@ -50,6 +55,7 @@ public class LocationsController : ControllerBase
     }
 
     [HttpDelete("{id:guid}")]
+    [Authorize(Policy = ProgramAccessPolicyNames.LocationDelete)]
     public async Task<IActionResult> Delete(Guid id)
     {
         var result = await _mediator.Send(new DeleteLocationCommand(id));

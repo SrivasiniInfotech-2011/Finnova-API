@@ -46,6 +46,15 @@ public class DraweeBankRepository : RepositoryBase<DraweeBank>, IDraweeBankRepos
             .FirstOrDefaultAsync(x => x.Id == id, ct);
     }
 
+    public override async Task UpdateAsync(DraweeBank entity, CancellationToken cancellationToken = default)
+    {
+        // The update handler loads a tracked aggregate; Update() would mark new children as Modified.
+        if (Context.Entry(entity).State == EntityState.Detached)
+            DbSet.Update(entity);
+
+        await Context.SaveChangesAsync(cancellationToken);
+    }
+
     public async Task<bool> ExistsByBankCodeAsync(
         string bankCode, Guid? excludeId = null, CancellationToken ct = default)
     {

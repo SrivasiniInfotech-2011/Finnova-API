@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Finnova.Models.Contracts.Common;
 using Finnova.Models.Contracts.Nationalities;
+using Finnova.Service.Authorization;
 using Finnova.Service.Nationality.Commands.CreateNationality;
 using Finnova.Service.Nationality.Commands.UpdateNationalityName;
 using Finnova.Service.Nationality.Queries.GetNationalitiesPaged;
@@ -25,16 +26,14 @@ public class NationalityController : ControllerBase
 
     /// <summary>Paged, filtered admin list (R5). SystemAdmin only.</summary>
     [HttpGet]
-    [Authorize(Policy = "SystemAdmin")]
-    [ProducesResponseType(typeof(PaginatedResponse<NationalityResponse>), StatusCodes.Status200OK)]
+    [Authorize(Policy = ProgramAccessPolicyNames.NationalityQuery)]
     public async Task<ActionResult<PaginatedResponse<NationalityResponse>>> GetPaged(
         [FromQuery] string? search, [FromQuery] int page = 1, [FromQuery] int pageSize = 20)
         => Ok(await _mediator.Send(new GetNationalitiesPagedQuery(search, page, pageSize)));
 
     /// <summary>Create a nationality (R1, R2). SystemAdmin only.</summary>
     [HttpPost]
-    [Authorize(Policy = "SystemAdmin")]
-    [ProducesResponseType(typeof(NationalityResponse), StatusCodes.Status201Created)]
+    [Authorize(Policy = ProgramAccessPolicyNames.NationalityAdd)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<ActionResult<NationalityResponse>> Create([FromBody] CreateNationalityRequest r)
@@ -46,8 +45,7 @@ public class NationalityController : ControllerBase
 
     /// <summary>Rename a nationality (R3). SystemAdmin only. 404 when missing.</summary>
     [HttpPut("{id:guid}")]
-    [Authorize(Policy = "SystemAdmin")]
-    [ProducesResponseType(typeof(NationalityResponse), StatusCodes.Status200OK)]
+    [Authorize(Policy = ProgramAccessPolicyNames.NationalityModify)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<NationalityResponse>> Update(Guid id, [FromBody] UpdateNationalityNameRequest r)
@@ -55,8 +53,7 @@ public class NationalityController : ControllerBase
 
     /// <summary>Audit trail for a nationality, newest first (R4.4). Missing id yields [] (R4.5).</summary>
     [HttpGet("{id:guid}/audit")]
-    [Authorize(Policy = "SystemAdmin")]
-    [ProducesResponseType(typeof(List<NationalityAuditEntryResponse>), StatusCodes.Status200OK)]
+    [Authorize(Policy = ProgramAccessPolicyNames.NationalityQuery)]
     public async Task<ActionResult<List<NationalityAuditEntryResponse>>> GetAuditTrail(Guid id)
         => Ok(await _mediator.Send(new GetNationalityAuditTrailQuery(id)));
 

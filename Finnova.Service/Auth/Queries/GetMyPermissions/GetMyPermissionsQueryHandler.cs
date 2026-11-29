@@ -33,19 +33,26 @@ public class GetMyPermissionsQueryHandler
         // ProgramName stays byte-identical to today's gating string the UI resolves against.
         var nameById = activePrograms.ToDictionary(p => p.Id, p => p.ProgramName);
 
-        var rows = await _userRepository.GetAccessAssignmentsByUserAsync(request.UserId, cancellationToken);
+        var (rows, branches) = await _userRepository.GetEffectiveAccessAsync(request.UserId, cancellationToken);
+        var activeLobIds = (await _userRepository.GetActiveLinesOfBusinessAsync(cancellationToken))
+            .Select(lob => lob.Id)
+            .ToHashSet();
 
-        // Collapse the (possibly many) rows per program by OR-ing the four flags, keep only programs
-        // present in the active registry, and omit programs the user has no rows for.
         var programs = rows
-            .Where(r => nameById.ContainsKey(r.ProgramId))
-            .GroupBy(r => r.ProgramId)
-            .Select(g => new ScreenPermissionResponse(
-                nameById[g.Key],
-                g.Any(r => r.CanAdd),
-                g.Any(r => r.CanModify),
-                g.Any(r => r.CanQuery),
-                g.Any(r => r.CanDelete)))
+            .Where(row => nameById.ContainsKey(row.ProgramId)
+                && string.Equals(row.RoleCenterName, "System Admin", StringComparison.Ordinal)
+                && activeLobIds.Contains(row.LineOfBusinessId)
+                && branches.Any(branch =>
+                    branch.LineOfBusinessId == row.LineOfBusinessId &&
+                    branch.UserAccountId == row.UserAccountId &&
+                    branch.UserGroupId == row.UserGroupId))
+            .GroupBy(row => row.ProgramId)
+            .Select(group => new ScreenPermissionResponse(
+                nameById[group.Key],
+                group.Any(row => row.CanAdd),
+                group.Any(row => row.CanModify),
+                group.Any(row => row.CanQuery),
+                group.Any(row => row.CanDelete)))
             .OrderBy(p => p.ProgramName, StringComparer.Ordinal)
             .ToList();
 

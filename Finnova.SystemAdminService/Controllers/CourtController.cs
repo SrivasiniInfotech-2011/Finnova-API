@@ -1,6 +1,7 @@
 ﻿using System.Security.Claims;
 using Finnova.Models.Contracts.Common;
 using Finnova.Models.Contracts.Courts;
+using Finnova.Service.Authorization;
 using Finnova.Service.Court.Commands.CreateCourt;
 using Finnova.Service.Court.Commands.SetCourtActive;
 using Finnova.Service.Court.Commands.UpdateCourt;
@@ -26,15 +27,14 @@ public class CourtController : ControllerBase
 
     /// <summary>Paged, filtered court list (R3).</summary>
     [HttpGet]
-    [Authorize(Policy = "SystemAdmin")]
-    [ProducesResponseType(typeof(PaginatedResponse<CourtResponse>), StatusCodes.Status200OK)]
+    [Authorize(Policy = ProgramAccessPolicyNames.CourtQuery)]
     public async Task<ActionResult<PaginatedResponse<CourtResponse>>> GetPaged(
         [FromQuery] string? search, [FromQuery] int page = 1, [FromQuery] int pageSize = 20)
         => Ok(await _mediator.Send(new GetCourtsPagedQuery(search, page, pageSize)));
 
     /// <summary>Single court read (R3.9). 404 when missing.</summary>
     [HttpGet("{id:guid}")]
-    [Authorize(Policy = "SystemAdmin")]
+    [Authorize(Policy = ProgramAccessPolicyNames.CourtQuery)]
     [ProducesResponseType(typeof(CourtResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<CourtResponse>> GetById(Guid id)
@@ -42,8 +42,7 @@ public class CourtController : ControllerBase
 
     /// <summary>Create a court (R1, R2). 409 on duplicate code.</summary>
     [HttpPost]
-    [Authorize(Policy = "SystemAdmin")]
-    [ProducesResponseType(typeof(CourtResponse), StatusCodes.Status201Created)]
+    [Authorize(Policy = ProgramAccessPolicyNames.CourtAdd)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<ActionResult<CourtResponse>> Create([FromBody] CreateCourtRequest r)
@@ -55,9 +54,8 @@ public class CourtController : ControllerBase
 
     /// <summary>Update a court's editable fields (R4). 404 when missing.</summary>
     [HttpPut("{id:guid}")]
-    [Authorize(Policy = "SystemAdmin")]
+    [Authorize(Policy = ProgramAccessPolicyNames.CourtModify)]
     [ProducesResponseType(typeof(CourtResponse), StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<CourtResponse>> Update(Guid id, [FromBody] UpdateCourtRequest r)
         => Ok(await _mediator.Send(new UpdateCourtCommand(
@@ -65,7 +63,7 @@ public class CourtController : ControllerBase
 
     /// <summary>Reactivate a court (R6.2). 404 when missing.</summary>
     [HttpPost("{id:guid}/activate")]
-    [Authorize(Policy = "SystemAdmin")]
+    [Authorize(Policy = ProgramAccessPolicyNames.CourtModify)]
     [ProducesResponseType(typeof(CourtResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<CourtResponse>> Activate(Guid id)
@@ -73,7 +71,7 @@ public class CourtController : ControllerBase
 
     /// <summary>Deactivate a court (soft retire) (R6.1). 404 when missing.</summary>
     [HttpPost("{id:guid}/deactivate")]
-    [Authorize(Policy = "SystemAdmin")]
+    [Authorize(Policy = ProgramAccessPolicyNames.CourtModify)]
     [ProducesResponseType(typeof(CourtResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<CourtResponse>> Deactivate(Guid id)
@@ -81,8 +79,7 @@ public class CourtController : ControllerBase
 
     /// <summary>Audit trail for a court, newest-first (R5.5). Missing id yields [] (R5.6).</summary>
     [HttpGet("{id:guid}/audit")]
-    [Authorize(Policy = "SystemAdmin")]
-    [ProducesResponseType(typeof(List<CourtAuditEntryResponse>), StatusCodes.Status200OK)]
+    [Authorize(Policy = ProgramAccessPolicyNames.CourtQuery)]
     public async Task<ActionResult<List<CourtAuditEntryResponse>>> GetAuditTrail(Guid id)
         => Ok(await _mediator.Send(new GetCourtAuditTrailQuery(id)));
 

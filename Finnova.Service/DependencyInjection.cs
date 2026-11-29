@@ -6,6 +6,7 @@ using Finnova.Service.Applications.References;
 using Finnova.Service.AppropriationLogic.Ports;
 using Finnova.Service.Assets.CodeGeneration;
 using Finnova.Service.Auth;
+using Finnova.Service.Authorization;
 using Finnova.Service.Behaviors;
 using Finnova.Service.Customers;
 using Finnova.Service.DemandProcessing.Adapters;
@@ -20,11 +21,19 @@ using Finnova.Service.IdentityVerification;
 using Finnova.Service.UserManagement.Abstractions;
 using Finnova.Service.ReceiptAuthorization.Ports;
 using Finnova.Service.ReceiptAppropriation.Ports;
+using Finnova.Service.ChallanProcessing.Adapters;
+using Finnova.Service.ChallanProcessing;
+using Finnova.Service.ChallanProcessing.Ports;
+using Finnova.Service.ChallanRuleSet.Adapters;
+using Finnova.Service.ChallanRuleSet.Ports;
+using Finnova.Service.ChallanRuleSet;
 using Finnova.Repository.Repositories;
 using FluentValidation;
-using MediatR;
 using Microsoft.Extensions.Configuration;
+using MediatR;
+using Finnova.Models.Contracts.ChallanRuleSets;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.AspNetCore.Authorization;
 namespace Finnova.Service;
 
 /// <summary>Optional service-layer feature areas. A host enables only the areas it serves.</summary>
@@ -98,6 +107,9 @@ public static class DependencyInjection
         if (includeIdentity) services.AddIdentityVerificationServices(configuration);
         services.Configure<DemandProcessingOptions>(configuration.GetSection(DemandProcessingOptions.SectionName));
         services.AddScoped<IAuthorizationScopeResolver, AuthorizationScopeResolver>();
+        services.AddHttpContextAccessor();
+        services.AddScoped<IProgramAccessService, ProgramAccessService>();
+        services.AddScoped<IAuthorizationHandler, ProgramAccessHandler>();
         services.AddScoped<IFinalizedSchedulePort, ConfiguredScheduleAdapter>();
         services.AddScoped<IAccountSourcePort, DependencyAccountSourcePort>();
         services.AddScoped<IAllocationEventPort, DependencyAllocationEventPort>();
@@ -126,6 +138,24 @@ public static class DependencyInjection
         services.AddReceiptAppropriationAdapters();
         services.AddScoped<IJournalPort, ConfiguredJournalPort>();
         services.AddScoped<IDemandProcessor, DemandProcessor>();
+        services.AddScoped<ILineOfBusinessReference, Finnova.Service.ChallanRuleSet.Adapters.LineOfBusinessReferenceAdapter>();
+        services.AddScoped<ILocationReference, Finnova.Service.ChallanRuleSet.Adapters.LocationReferenceAdapter>();
+        services.AddScoped<IDraweeBankReference, Finnova.Service.ChallanRuleSet.Adapters.DraweeBankReferenceAdapter>();
+        services.AddScoped<IDepositBankAccountReference, Finnova.Service.ChallanRuleSet.Adapters.DepositBankAccountReferenceAdapter>();
+        services.AddScoped<IChallanRuleSetLookupService, ChallanRuleSetLookupService>();
+        services.AddScoped<IChallanRoutingResolver, ChallanRoutingResolverService>();
+        services.AddScoped<IReceiptChallanRoutingAdapter, ReceiptChallanRoutingAdapter>();
+        services.AddScoped<IReceiptPostingStateReader, ReceiptPostingStateReader>();
+        services.AddScoped<ChallanProcessingService>();
+        services.AddScoped<IReceiptEligibilityReader, ReceiptEligibilityReader>();
+        services.AddScoped<IChallanLookupReader, ChallanLookupReader>();
+        services.AddScoped<IReceiptLockBoundary, ReceiptLockBoundary>();
+        services.AddScoped<IChallanNumberSource, ChallanNumberSource>();
+        services.AddScoped<ICompanyContext, CompanyContextAdapter>();
+        services.AddScoped<IJveStatusReader, JveStatusReader>();
+        services.AddScoped<IJveChallanSubmissionAdapter, JveChallanSubmissionAdapter>();
+        services.AddScoped<Finnova.Service.JVPosting.JvPostingSubmissionService>();
+        services.AddScoped<IPayInSlipRenderer, PayInSlipRenderer>();
         return services;
     }
 

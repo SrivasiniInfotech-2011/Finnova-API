@@ -190,6 +190,19 @@ public class ExceptionHandlingMiddleware
                     "ERR-APPROP-RULE-DEPENDENCY" => StatusCodes.Status503ServiceUnavailable,
                     _ => StatusCodes.Status422UnprocessableEntity
                 }, a.ErrorCode, a.Message),
+                ChallanRuleSetValidationException ruleValidation => (StatusCodes.Status400BadRequest, ruleValidation.Code, ruleValidation.Message),
+                ChallanRuleSetNotFoundException ruleNotFound => (StatusCodes.Status404NotFound, ruleNotFound.Code, ruleNotFound.Message),
+                ChallanRuleSetConflictException ruleConflict => (StatusCodes.Status409Conflict, ruleConflict.Code, ruleConflict.Message),
+                ChallanRuleSetConcurrencyException ruleConcurrency => (StatusCodes.Status412PreconditionFailed, ruleConcurrency.Code, ruleConcurrency.Message),
+                ChallanRuleSetConfigurationException ruleConfiguration => (StatusCodes.Status422UnprocessableEntity, ruleConfiguration.Code, ruleConfiguration.Message),
+                ChallanRuleSetDependencyException ruleDependency => (StatusCodes.Status503ServiceUnavailable, ruleDependency.Code, ruleDependency.Message),
+
+                ChallanProcessingNotFoundException challanNotFound => (StatusCodes.Status404NotFound, challanNotFound.Code, challanNotFound.Message),
+                ChallanProcessingConflictException challanConflict => (StatusCodes.Status409Conflict, challanConflict.Code, challanConflict.Message),
+                ChallanProcessingValidationException challanValidation => (StatusCodes.Status400BadRequest, challanValidation.Code, challanValidation.Message),
+                ChallanProcessingConfigurationException challanConfiguration => (StatusCodes.Status422UnprocessableEntity, challanConfiguration.Code, challanConfiguration.Message),
+                ChallanProcessingDependencyException challanDependency => (StatusCodes.Status503ServiceUnavailable, challanDependency.Code, challanDependency.Message),
+
                 // ---- shared: validation failures and unhandled fallback (path-scoped code) ----
                 FluentValidation.ValidationException v => (StatusCodes.Status400BadRequest, validationIdentityCode, v.Message),
                 _ => (StatusCodes.Status500InternalServerError, fallbackIdentityCode, "Unexpected error.")

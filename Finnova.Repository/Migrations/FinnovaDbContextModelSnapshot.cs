@@ -812,6 +812,9 @@ namespace Finnova.Repository.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
+                    b.Property<Guid?>("MatchedLineOfBusinessId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("Mode")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -830,11 +833,22 @@ namespace Finnova.Repository.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
+                    b.Property<string>("ResolverContractVersion")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("RuleEvidenceJson")
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
                     b.Property<Guid?>("RuleId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("RuleVersion")
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool?>("UsedGlobalFallback")
+                        .HasColumnType("bit");
 
                     b.HasKey("Id");
 
@@ -1516,6 +1530,217 @@ namespace Finnova.Repository.Migrations
                     b.ToTable("demand_billing_stage_runs", (string)null);
                 });
 
+            modelBuilder.Entity("Finnova.Models.Domain.Entities.Challan", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("BranchId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateOnly>("ChallanDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("ChallanNumber")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CreatedByUserId")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<Guid>("DepositBankId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("DepositBankNameSnapshot")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<Guid?>("JournalId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("JveRequestId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("JveSubmissionClaimExpiresAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("JveSubmissionClaimId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("LineOfBusinessId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("PostingFailureCode")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("PostingFailureMessage")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("PostingStatus")
+                        .HasColumnType("int");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<int>("SelectedReceiptCount")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("TotalAmountInr")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ChallanNumber")
+                        .IsUnique();
+
+                    b.ToTable("challans", (string)null);
+                });
+
+            modelBuilder.Entity("Finnova.Models.Domain.Entities.ChallanAuditEntry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ActorId")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<Guid?>("ChallanId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("CorrelationId")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("EventType")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<DateTime>("OccurredAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("ReceiptId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("SafeDetailsJson")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ChallanId", "OccurredAtUtc", "Id");
+
+                    b.ToTable("challan_audit_entries", (string)null);
+                });
+
+            modelBuilder.Entity("Finnova.Models.Domain.Entities.ChallanGenerationIdempotency", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ChallanId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Fingerprint")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<string>("Key")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<string>("Operation")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Operation", "Key")
+                        .IsUnique();
+
+                    b.ToTable("challan_generation_idempotencies", (string)null);
+                });
+
+            modelBuilder.Entity("Finnova.Models.Domain.Entities.ChallanReceipt", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("AmountInr")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<Guid>("ChallanId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("DraweeBankSnapshot")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("EntityCustomerCodeSnapshot")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("EntityCustomerNameSnapshot")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateOnly>("InstrumentDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("LocationSnapshot")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<Guid>("ReceiptId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ReceiptNumberSnapshot")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ChallanId");
+
+                    b.HasIndex("ReceiptId")
+                        .IsUnique();
+
+                    b.ToTable("challan_receipts", (string)null);
+                });
+
             modelBuilder.Entity("Finnova.Models.Domain.Entities.ChallanRule", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1560,6 +1785,159 @@ namespace Finnova.Repository.Migrations
                         .IsUnique();
 
                     b.ToTable("challan_rules", (string)null);
+                });
+
+            modelBuilder.Entity("Finnova.Models.Domain.Entities.ChallanRuleSet", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("AccountNumberSnapshot")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<Guid>("BranchId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("DepositBankAccountId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("DepositBankBranchSnapshot")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("DepositBankCode")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("DepositBankNameSnapshot")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateOnly>("EffectiveFrom")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly?>("EffectiveTo")
+                        .HasColumnType("date");
+
+                    b.Property<string>("GlCodeSnapshot")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("Lifecycle")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("LineOfBusinessId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("MicrCodeSnapshot")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<long>("RunningRuleVersion")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("SlCodeSnapshot")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LineOfBusinessId", "BranchId", "DepositBankCode")
+                        .IsUnique()
+                        .HasFilter("[Lifecycle] = 1");
+
+                    b.ToTable("challan_rule_sets", (string)null);
+                });
+
+            modelBuilder.Entity("Finnova.Models.Domain.Entities.ChallanRuleSetAuditEntry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("AfterSnapshot")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("BeforeSnapshot")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<Guid>("ChallanRuleSetId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("ChangedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ChangedBy")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<Guid?>("MappingRowId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Operation")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<long>("RuleVersion")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ChallanRuleSetId", "ChangedAtUtc", "Id");
+
+                    b.ToTable("challan_rule_set_audit_entries", (string)null);
+                });
+
+            modelBuilder.Entity("Finnova.Models.Domain.Entities.ChallanRuleSetIdempotency", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Key")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Operation")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<string>("RequestFingerprint")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<string>("ResultJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Operation", "Key")
+                        .IsUnique();
+
+                    b.ToTable("challan_rule_set_idempotencies", (string)null);
                 });
 
             modelBuilder.Entity("Finnova.Models.Domain.Entities.ClassCode", b =>
@@ -3055,6 +3433,39 @@ namespace Finnova.Repository.Migrations
                     b.ToTable("drawee_bank_audit_entries", (string)null);
                 });
 
+            modelBuilder.Entity("Finnova.Models.Domain.Entities.DraweeBankMappingRow", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ChallanRuleSetId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DraweeBankKey")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsOthers")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ChallanRuleSetId", "DraweeBankKey", "IsActive");
+
+                    b.ToTable("challan_rule_set_drawee_bank_rows", (string)null);
+                });
+
             modelBuilder.Entity("Finnova.Models.Domain.Entities.DraweeBranch", b =>
                 {
                     b.Property<Guid>("Id")
@@ -3207,39 +3618,48 @@ namespace Finnova.Repository.Migrations
 
                     b.Property<string>("AccountNumber")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(34)
+                        .HasColumnType("nvarchar(34)");
 
                     b.Property<string>("BankBranch")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
 
                     b.Property<string>("BankName")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
                     b.Property<string>("GlCode")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(9)
+                        .HasColumnType("nvarchar(9)");
 
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
 
                     b.Property<string>("MicrCode")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(9)
+                        .HasColumnType("nvarchar(9)");
 
                     b.Property<string>("SlCode")
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
 
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("datetime2");
 
                     b.HasKey("Id");
 
-                    b.ToTable("FaBankAccounts");
+                    b.HasIndex("BankName", "AccountNumber")
+                        .IsUnique();
+
+                    b.ToTable("fa_bank_accounts", (string)null);
                 });
 
             modelBuilder.Entity("Finnova.Models.Domain.Entities.FactoringSubLimit", b =>
@@ -5080,24 +5500,64 @@ namespace Finnova.Repository.Migrations
 
                     b.Property<string>("AmountInWords")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<string>("AuthorizationActorDisplay")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("AuthorizationActorId")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTime?>("AuthorizationAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("AuthorizationDecision")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("AuthorizationReason")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<bool>("AuthorizationRequired")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid?>("AuthorizationRuleId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("AuthorizationRuleVersion")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<DateTime?>("AuthorizedAtUtc")
                         .HasColumnType("datetime2");
 
                     b.Property<string>("AuthorizedBy")
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
 
                     b.Property<string>("BranchCode")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
 
                     b.Property<Guid>("BranchId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("BranchName")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<Guid?>("CanonicalJournalId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("ChallanId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<Guid>("ClientRequestId")
                         .HasColumnType("uniqueidentifier");
@@ -5110,24 +5570,29 @@ namespace Finnova.Repository.Migrations
 
                     b.Property<string>("CreatedBy")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
 
                     b.Property<string>("CurrencyCode")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(3)
+                        .HasColumnType("nvarchar(3)");
 
                     b.Property<string>("CustomerCode")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
 
                     b.Property<Guid>("CustomerId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("CustomerName")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
 
                     b.Property<decimal>("DocAmount")
+                        .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
                     b.Property<DateOnly>("DocDate")
@@ -5135,12 +5600,24 @@ namespace Finnova.Repository.Migrations
 
                     b.Property<string>("DocNo")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
-                    b.Property<int>("EntryMode")
-                        .HasColumnType("int");
+                    b.Property<string>("EntryMode")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
 
                     b.Property<bool>("GlBased")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsBounced")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsCancelled")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsChallaned")
                         .HasColumnType("bit");
 
                     b.Property<Guid>("LineOfBusinessId")
@@ -5148,36 +5625,87 @@ namespace Finnova.Repository.Migrations
 
                     b.Property<string>("LineOfBusinessName")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
 
                     b.Property<string>("MarketingOfficerName")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
 
                     b.Property<Guid>("MarketingOfficerUserId")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<int>("Mode")
-                        .HasColumnType("int");
+                    b.Property<string>("Mode")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
 
-                    b.Property<int>("ReceiptFrom")
-                        .HasColumnType("int");
+                    b.Property<string>("PostingFailureCode")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
 
-                    b.Property<int>("ReceiptType")
-                        .HasColumnType("int");
+                    b.Property<string>("PostingFailureMessageSafe")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("PostingPayloadHash")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<string>("PostingRecoveryReference")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<Guid?>("PostingRequestId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("PostingSchemaVersion")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("PostingStatus")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<DateTime?>("PostingUpdatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("PrintingUnlockedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ReceiptFrom")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("ReceiptType")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("RejectionReason")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
 
                     b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
                         .IsRequired()
-                        .HasColumnType("varbinary(max)");
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
 
                     b.Property<long?>("SequenceNumber")
                         .HasColumnType("bigint");
 
-                    b.Property<int>("Status")
-                        .HasColumnType("int");
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
 
                     b.Property<string>("TrRefNo")
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
 
                     b.Property<DateTime>("UpdatedAtUtc")
                         .HasColumnType("datetime2");
@@ -5187,7 +5715,28 @@ namespace Finnova.Repository.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("Receipts");
+                    b.HasIndex("ClientRequestId")
+                        .IsUnique();
+
+                    b.HasIndex("CustomerCode");
+
+                    b.HasIndex("CustomerId");
+
+                    b.HasIndex("PostingRequestId")
+                        .IsUnique()
+                        .HasFilter("[PostingRequestId] IS NOT NULL");
+
+                    b.HasIndex("BranchId", "DocDate");
+
+                    b.HasIndex("DocDate", "CreatedAtUtc");
+
+                    b.HasIndex("ReceiptType", "DocNo")
+                        .IsUnique();
+
+                    b.ToTable("receipts", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_receipts_doc_amount", "[DocAmount] > 0");
+                        });
                 });
 
             modelBuilder.Entity("Finnova.Models.Domain.Entities.ReceiptAddLess", b =>
@@ -5198,24 +5747,30 @@ namespace Finnova.Repository.Migrations
 
                     b.Property<string>("AccountDescription")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
 
                     b.Property<string>("AccountNumber")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
                     b.Property<string>("GlAccountCode")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(9)
+                        .HasColumnType("nvarchar(9)");
 
                     b.Property<Guid>("GlAccountId")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<int>("Kind")
-                        .HasColumnType("int");
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
 
                     b.Property<int>("LineNo")
                         .HasColumnType("int");
@@ -5227,19 +5782,25 @@ namespace Finnova.Repository.Migrations
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Remarks")
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
 
                     b.Property<string>("SlAccountCode")
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
 
                     b.Property<string>("VehicleOrMachineNo")
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ReceiptId");
+                    b.HasIndex("LoanAccountId");
 
-                    b.ToTable("ReceiptAddLessRows");
+                    b.HasIndex("ReceiptId", "LineNo")
+                        .IsUnique();
+
+                    b.ToTable("receipt_add_less", (string)null);
                 });
 
             modelBuilder.Entity("Finnova.Models.Domain.Entities.ReceiptAllocation", b =>
@@ -5340,6 +5901,9 @@ namespace Finnova.Repository.Migrations
                     b.Property<Guid>("LineOfBusinessId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<Guid?>("MatchedLineOfBusinessId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("Mode")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -5356,6 +5920,10 @@ namespace Finnova.Repository.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
+                    b.Property<string>("ResolverContractVersion")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
                     b.Property<byte[]>("RowVersion")
                         .IsConcurrencyToken()
                         .IsRequired()
@@ -5365,6 +5933,10 @@ namespace Finnova.Repository.Migrations
                     b.Property<string>("RuleDirection")
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("RuleEvidenceJson")
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
 
                     b.Property<Guid?>("RuleId")
                         .HasColumnType("uniqueidentifier");
@@ -5376,6 +5948,9 @@ namespace Finnova.Repository.Migrations
                         .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
+
+                    b.Property<bool?>("UsedGlobalFallback")
+                        .HasColumnType("bit");
 
                     b.HasKey("Id");
 
@@ -5396,23 +5971,28 @@ namespace Finnova.Repository.Migrations
 
                     b.Property<string>("Action")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
 
                     b.Property<string>("Actor")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
 
                     b.Property<string>("ChangeSummary")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
 
                     b.Property<string>("CorrelationId")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
 
                     b.Property<string>("DocNo")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<DateTime>("OccurredAtUtc")
                         .HasColumnType("datetime2");
@@ -5425,7 +6005,153 @@ namespace Finnova.Repository.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("ReceiptAuditEntries");
+                    b.HasIndex("ReceiptId", "OccurredAtUtc");
+
+                    b.ToTable("receipt_audit_entries", (string)null);
+                });
+
+            modelBuilder.Entity("Finnova.Models.Domain.Entities.ReceiptAuthorizationAuditEntry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("CanonicalJournalId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ChangeSummary")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("CheckerUserId")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<Guid?>("ClientRequestId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("CorrelationId")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<int>("EntryKind")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ExpectedVersion")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("MakerUserId")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<int?>("NewAuthorizationDecision")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("NewPostingStatus")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("OccurredAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("PostingRequestId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int?>("PriorAuthorizationDecision")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("PriorPostingStatus")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<Guid>("ReceiptId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("SafeOutcomeCode")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PostingRequestId");
+
+                    b.HasIndex("ReceiptId", "OccurredAtUtc", "Id");
+
+                    b.ToTable("receipt_authorization_audit_entries", (string)null);
+                });
+
+            modelBuilder.Entity("Finnova.Models.Domain.Entities.ReceiptAuthorizationRequest", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Action")
+                        .HasColumnType("int");
+
+                    b.Property<Guid?>("AuditEntryId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("AuthorizationDecision")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("ClientRequestId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("CompletedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ExpectedVersion")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("OutcomeStatus")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<Guid?>("PostingRequestId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("PostingStatus")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("ReceiptId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("RequestHash")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<string>("ResponseSnapshotJson")
+                        .IsRequired()
+                        .HasMaxLength(16000)
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClientRequestId")
+                        .IsUnique();
+
+                    b.HasIndex("ReceiptId", "Action", "ExpectedVersion");
+
+                    b.ToTable("receipt_authorization_requests", (string)null);
                 });
 
             modelBuilder.Entity("Finnova.Models.Domain.Entities.ReceiptBankTransferDetail", b =>
@@ -5436,39 +6162,45 @@ namespace Finnova.Repository.Migrations
 
                     b.Property<string>("AccountNo")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(34)
+                        .HasColumnType("nvarchar(34)");
 
                     b.Property<string>("BankBranch")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
 
                     b.Property<string>("BankName")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
 
                     b.Property<Guid>("FaBankAccountId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("GlCode")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(9)
+                        .HasColumnType("nvarchar(9)");
 
                     b.Property<string>("MicrCode")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(9)
+                        .HasColumnType("nvarchar(9)");
 
                     b.Property<Guid>("ReceiptId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("SlCode")
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
 
                     b.HasKey("Id");
 
                     b.HasIndex("ReceiptId")
                         .IsUnique();
 
-                    b.ToTable("ReceiptBankTransferDetails");
+                    b.ToTable("receipt_bank_transfer_details", (string)null);
                 });
 
             modelBuilder.Entity("Finnova.Models.Domain.Entities.ReceiptCashDenomination", b =>
@@ -5478,25 +6210,30 @@ namespace Finnova.Repository.Migrations
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
                     b.Property<int>("Count")
                         .HasColumnType("int");
 
                     b.Property<decimal>("FaceValue")
-                        .HasColumnType("decimal(18,2)");
+                        .HasPrecision(9, 2)
+                        .HasColumnType("decimal(9,2)");
 
-                    b.Property<int>("Kind")
-                        .HasColumnType("int");
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
 
                     b.Property<Guid>("ReceiptId")
                         .HasColumnType("uniqueidentifier");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ReceiptId");
+                    b.HasIndex("ReceiptId", "Kind", "FaceValue")
+                        .IsUnique();
 
-                    b.ToTable("ReceiptCashDenominations");
+                    b.ToTable("receipt_cash_denominations", (string)null);
                 });
 
             modelBuilder.Entity("Finnova.Models.Domain.Entities.ReceiptChequeDetail", b =>
@@ -5506,35 +6243,42 @@ namespace Finnova.Repository.Migrations
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("AckNo")
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
 
                     b.Property<string>("DraweeBankCode")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
 
                     b.Property<Guid>("DraweeBankId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("DraweeBankName")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
 
                     b.Property<Guid>("DraweeBranchId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("DraweePlaceName")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
 
                     b.Property<DateOnly>("InstrumentDate")
                         .HasColumnType("date");
 
                     b.Property<string>("InstrumentNo")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(6)
+                        .HasColumnType("nchar(6)")
+                        .IsFixedLength();
 
                     b.Property<string>("PaymentGatewayRefNo")
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
 
                     b.Property<Guid>("ReceiptId")
                         .HasColumnType("uniqueidentifier");
@@ -5544,7 +6288,7 @@ namespace Finnova.Repository.Migrations
                     b.HasIndex("ReceiptId")
                         .IsUnique();
 
-                    b.ToTable("ReceiptChequeDetails");
+                    b.ToTable("receipt_cheque_details", (string)null);
                 });
 
             modelBuilder.Entity("Finnova.Models.Domain.Entities.ReceiptLine", b =>
@@ -5555,21 +6299,25 @@ namespace Finnova.Repository.Migrations
 
                     b.Property<string>("AccountDescription")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
 
                     b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
                     b.Property<string>("ComponentCode")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
 
                     b.Property<Guid>("CreditGlAccountId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("CreditGlCode")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(9)
+                        .HasColumnType("nvarchar(9)");
 
                     b.Property<int>("LineNo")
                         .HasColumnType("int");
@@ -5579,22 +6327,28 @@ namespace Finnova.Repository.Migrations
 
                     b.Property<string>("PrimeAccountNo")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<Guid>("ReceiptId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("SlAccountCode")
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
 
                     b.Property<string>("SubAccountNo")
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ReceiptId");
+                    b.HasIndex("LoanAccountId");
 
-                    b.ToTable("ReceiptLines");
+                    b.HasIndex("ReceiptId", "LineNo")
+                        .IsUnique();
+
+                    b.ToTable("receipt_lines", (string)null);
                 });
 
             modelBuilder.Entity("Finnova.Models.Domain.Entities.RestrictionDetail", b =>
@@ -5621,6 +6375,83 @@ namespace Finnova.Repository.Migrations
                         .IsUnique();
 
                     b.ToTable("restriction_details", (string)null);
+                });
+
+            modelBuilder.Entity("Finnova.Models.Domain.Entities.RoutingSnapshot", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("AccountNumberSnapshot")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<Guid>("ChallanReceiptId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("CorrelationId")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<Guid>("DepositBankAccountId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("DepositBankBranch")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("DepositBankCode")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<string>("DepositBankName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("DraweeBankClearingGlReference")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("GlCode")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("MatchedDraweeBankKey")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("MicrCode")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<DateTime>("ResolvedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("RuleSetId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<long>("RuleVersion")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("SlCode")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<bool>("UsedOthers")
+                        .HasColumnType("bit");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ChallanReceiptId")
+                        .IsUnique();
+
+                    b.ToTable("challan_routing_snapshots", (string)null);
                 });
 
             modelBuilder.Entity("Finnova.Models.Domain.Entities.RuleMutationIdempotency", b =>
@@ -6583,6 +7414,15 @@ namespace Finnova.Repository.Migrations
                     b.Navigation("DemandRun");
                 });
 
+            modelBuilder.Entity("Finnova.Models.Domain.Entities.ChallanReceipt", b =>
+                {
+                    b.HasOne("Finnova.Models.Domain.Entities.Challan", null)
+                        .WithMany("Receipts")
+                        .HasForeignKey("ChallanId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Finnova.Models.Domain.Entities.CustomerAddress", b =>
                 {
                     b.HasOne("Finnova.Models.Domain.Entities.Customer", null)
@@ -6684,6 +7524,15 @@ namespace Finnova.Repository.Migrations
                     b.Navigation("Document");
                 });
 
+            modelBuilder.Entity("Finnova.Models.Domain.Entities.DraweeBankMappingRow", b =>
+                {
+                    b.HasOne("Finnova.Models.Domain.Entities.ChallanRuleSet", null)
+                        .WithMany("DraweeBankRows")
+                        .HasForeignKey("ChallanRuleSetId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Finnova.Models.Domain.Entities.DraweeBranch", b =>
                 {
                     b.HasOne("Finnova.Models.Domain.Entities.DraweeBank", null)
@@ -6762,8 +7611,23 @@ namespace Finnova.Repository.Migrations
                         .OnDelete(DeleteBehavior.Restrict);
                 });
 
+            modelBuilder.Entity("Finnova.Models.Domain.Entities.Receipt", b =>
+                {
+                    b.HasOne("Finnova.Models.Domain.Entities.Customer", null)
+                        .WithMany()
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Finnova.Models.Domain.Entities.ReceiptAddLess", b =>
                 {
+                    b.HasOne("Finnova.Models.Domain.Entities.LoanAccount", null)
+                        .WithMany()
+                        .HasForeignKey("LoanAccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("Finnova.Models.Domain.Entities.Receipt", null)
                         .WithMany("AddLess")
                         .HasForeignKey("ReceiptId")
@@ -6811,6 +7675,12 @@ namespace Finnova.Repository.Migrations
 
             modelBuilder.Entity("Finnova.Models.Domain.Entities.ReceiptLine", b =>
                 {
+                    b.HasOne("Finnova.Models.Domain.Entities.LoanAccount", null)
+                        .WithMany()
+                        .HasForeignKey("LoanAccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("Finnova.Models.Domain.Entities.Receipt", null)
                         .WithMany("Lines")
                         .HasForeignKey("ReceiptId")
@@ -6823,6 +7693,15 @@ namespace Finnova.Repository.Migrations
                     b.HasOne("Finnova.Models.Domain.Entities.DraweeBank", null)
                         .WithOne("Restriction")
                         .HasForeignKey("Finnova.Models.Domain.Entities.RestrictionDetail", "DraweeBankId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Finnova.Models.Domain.Entities.RoutingSnapshot", b =>
+                {
+                    b.HasOne("Finnova.Models.Domain.Entities.ChallanReceipt", null)
+                        .WithOne("RoutingSnapshot")
+                        .HasForeignKey("Finnova.Models.Domain.Entities.RoutingSnapshot", "ChallanReceiptId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
@@ -6978,6 +7857,22 @@ namespace Finnova.Repository.Migrations
                     b.Navigation("AllocationEvidence");
 
                     b.Navigation("Results");
+                });
+
+            modelBuilder.Entity("Finnova.Models.Domain.Entities.Challan", b =>
+                {
+                    b.Navigation("Receipts");
+                });
+
+            modelBuilder.Entity("Finnova.Models.Domain.Entities.ChallanReceipt", b =>
+                {
+                    b.Navigation("RoutingSnapshot")
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Finnova.Models.Domain.Entities.ChallanRuleSet", b =>
+                {
+                    b.Navigation("DraweeBankRows");
                 });
 
             modelBuilder.Entity("Finnova.Models.Domain.Entities.Customer", b =>

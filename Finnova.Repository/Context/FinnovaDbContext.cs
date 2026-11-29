@@ -110,6 +110,15 @@ public class FinnovaDbContext : DbContext
     public DbSet<ReceiptBankTransferDetail> ReceiptBankTransferDetails => Set<ReceiptBankTransferDetail>();
     public DbSet<ReceiptAuditEntry> ReceiptAuditEntries => Set<ReceiptAuditEntry>();
     public DbSet<FaBankAccount> FaBankAccounts => Set<FaBankAccount>();
+    public DbSet<ChallanRuleSet> ChallanRuleSets => Set<ChallanRuleSet>();
+    public DbSet<DraweeBankMappingRow> DraweeBankMappingRows => Set<DraweeBankMappingRow>();
+    public DbSet<ChallanRuleSetAuditEntry> ChallanRuleSetAuditEntries => Set<ChallanRuleSetAuditEntry>();
+    public DbSet<ChallanRuleSetIdempotency> ChallanRuleSetIdempotencies => Set<ChallanRuleSetIdempotency>();
+    public DbSet<Challan> Challans => Set<Challan>();
+    public DbSet<ChallanReceipt> ChallanReceipts => Set<ChallanReceipt>();
+    public DbSet<RoutingSnapshot> RoutingSnapshots => Set<RoutingSnapshot>();
+    public DbSet<ChallanAuditEntry> ChallanAuditEntries => Set<ChallanAuditEntry>();
+    public DbSet<ChallanGenerationIdempotency> ChallanGenerationIdempotencies => Set<ChallanGenerationIdempotency>();
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);

@@ -97,6 +97,27 @@ public sealed class InMemoryUserManagementRepository : IUserManagementRepository
     public Task<List<UserAccessAssignment>> GetAccessAssignmentsByUserAsync(Guid userId, CancellationToken ct = default)
         => Task.FromResult(Access.Where(a => a.UserAccountId == userId).ToList());
 
+    public Task<(List<UserAccessAssignment> Rows, List<UserBranchAssociation> Branches)> GetEffectiveAccessAsync(
+        Guid userId, CancellationToken ct = default)
+    {
+        var user = Users.FirstOrDefault(x => x.Id == userId && x.IsActive);
+        if (user is null)
+            return Task.FromResult((new List<UserAccessAssignment>(), new List<UserBranchAssociation>()));
+
+        var activeGroupIds = Groups.Where(x => x.IsActive)
+            .Where(x => x.Members.Any(member => member.UserAccountId == userId))
+            .Select(x => x.Id)
+            .ToHashSet();
+
+        var rows = Access.Where(x => x.UserAccountId == userId ||
+                                     (x.UserGroupId.HasValue && activeGroupIds.Contains(x.UserGroupId.Value)))
+            .ToList();
+        var branches = Branches.Where(x => x.UserAccountId == userId ||
+                                           (x.UserGroupId.HasValue && activeGroupIds.Contains(x.UserGroupId.Value)))
+            .ToList();
+        return Task.FromResult((rows, branches));
+    }
+
     public Task<List<ScreenProgram>> GetActiveProgramsAsync(CancellationToken ct = default)
         => Task.FromResult(Programs.Where(p => p.IsActive).ToList());
 

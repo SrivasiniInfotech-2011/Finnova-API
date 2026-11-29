@@ -1,0 +1,46 @@
+{
+  "verdict": "CHANGES_REQUESTED",
+  "findings": [
+    {
+      "severity": "BLOCKER",
+      "title": "Receipt-processing-controls remains gated and unimplemented",
+      "location": ".kiro/specs/receipt-processing-controls/tasks.md:14-25; Finnova-API source tree; Finnova-UI source tree",
+      "evidence": "The mandatory compatibility gate requires authoritative FINNOVA-61/63 Receipt, challan, authorization, posting, accounting, and print contracts. No ReceiptControl source, controller, migration, tests, UI service, page, route, or UI tests are present.",
+      "consequence": "Modify, Cancel, and Reprint are unavailable, so control-owned CAS, protection, retirement, duplicate-output, idempotency, audit, and scope behavior is not delivered or verified.",
+      "correction": "Obtain the authoritative FINNOVA-63 contracts and bind the gated tasks to the confirmed types and ownership. Do not create guessed challan, accounting, print, authorization, journal, or Receipt substitutes."
+    },
+    {
+      "severity": "BLOCKER",
+      "title": "Authorization and appropriation live adapters are correctly blocked by missing authoritative contracts",
+      "location": "Finnova.Service/DependencyInjection.cs:108-118,126; Finnova.Service/ReceiptAppropriation/Ports/ReceiptAppropriationAdapterRegistration.cs:9-17; Finnova.Service/ReceiptAuthorization/Ports/ReceiptAuthorizationAdapters.cs",
+      "evidence": "Workflow, Account Branch, inter-branch, JVE submission, posting reconciliation, and scope ports are registered with fail-closed implementations. Appropriation receipt, due-ledger, rule, Advance Account, and scope ports are also registered as unconfigured adapters. The authoritative FINNOVA-63 challan/accounting/source-link/print/JVE contracts are absent.",
+      "consequence": "The pure rules and handler seams can be checked, but production authorization/appropriation flows cannot be claimed end-to-end and no live external state can be safely resolved.",
+      "correction": "Keep the fail-closed adapters. Obtain the authoritative owner contracts before implementing concrete adapters and their integration tests; do not replace them with guessed or permissive in-memory implementations."
+    },
+    {
+      "severity": "BLOCKER",
+      "title": "Receipt migration designer and model snapshot remain incompatible with the applied receipt model",
+      "location": "Finnova.Repository/Migrations/20261123171512_AddReceiptProcessing.Designer.cs:5143-5195,5244-5247,5599-5602; Finnova.Repository/Migrations/FinnovaDbContextModelSnapshot.cs corresponding receipt sections; Finnova.Repository/Configuration/ReceiptConfiguration.cs; Finnova.Repository/Migrations/20261123171512_AddReceiptProcessing.cs:34-218",
+      "evidence": "The designer/snapshot still describe integer enum columns, varbinary(max) RowVersion, and PascalCase Receipts/ReceiptAddLessRows/ReceiptLines tables. The configuration and migration operation define string enum conversions, SQL rowversion, and underscore-named receipts/receipt_add_less/receipt_lines tables.",
+      "consequence": "Future EF migration generation compares incompatible metadata and can produce invalid or destructive schema changes when later receipt stages are migrated.",
+      "correction": "Regenerate and review the designer and model snapshot from the approved receipt model. Preserve unrelated authorization work and keep later-feature tables out of the receipt-processing migration unless an explicitly approved combined schema requires them."
+    },
+    {
+      "severity": "BLOCKER",
+      "title": "The required receipt development seed is at the wrong path",
+      "location": ".kiro/specs/receipt-processing/tasks.md:1917; Finnova.Data.Seeder/docs/receipt-processing-dev-seed.sql:1-5",
+      "evidence": "Task 11.1 requires docs/receipt-processing-dev-seed.sql, but the final commit creates only Finnova.Data.Seeder/docs/receipt-processing-dev-seed.sql. The required solution-root docs path does not exist.",
+      "consequence": "The task's documented development setup still cannot find the active India-only F&A bank seed at its specified path.",
+      "correction": "Add the seed at the exact task path or explicitly reconcile the task path without leaving the required script absent."
+    },
+    {
+      "severity": "BLOCKER",
+      "title": "Focused passing tests do not cover the required authorization and appropriation API/integration behaviors",
+      "location": "Finnova.Tests/ReceiptAuthorization/ReceiptAuthorizationRulesTests.cs:11-62; Finnova.Tests/ReceiptAppropriation/ReceiptAppropriationHandlerTests.cs:19-121",
+      "evidence": "The authorization suite contains four pure-rule facts and no handler/CAS/reconciliation/API integration tests. The appropriation handler suite contains four handler examples and one unauthenticated host check; the other focused tests are calculator tests. The recorded 23-test pass therefore does not cover the required authenticated 403, contract, CAS/rollback, idempotency, persistence, and gateway cases.",
+      "consequence": "The reported focused pass cannot establish the required security, concurrency, transaction, serialization, and gateway behavior for the unblocked implementation surface.",
+      "correction": "Add the required test-host and relational integration coverage with test-only authoritative-port doubles where contracts permit, then record the results. Keep live external adapter tests blocked until the authoritative contracts are supplied."
+    }
+  ],
+  "reviewDoc": "e:\\Finnova\\Finnova-API\\.agents\\tasks\\receipt-four-features\\final-review.md"
+}

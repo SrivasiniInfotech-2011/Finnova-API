@@ -34,15 +34,13 @@ public class UpdateDraweeBankCommandHandler : IRequestHandler<UpdateDraweeBankCo
 
         // R5.5 — if the submitted name, branch set, and restriction all equal the current values,
         // treat the update as a successful no-op with no audit entry (R7.3).
-        var desired = BuildDesired(request);
+        var desired = BuildDesired(request, bank);
         var after = DraweeBankSnapshot.Of(desired);
         if (string.Equals(before, after, StringComparison.Ordinal))
             return bank.ToResponse();
 
-        // Apply the diff: new name, replace branch set (removal cascades, R3.7), set/clear restriction.
-        bank.BankName = request.BankName;
-        bank.Branches = DraweeBankAssembler.ToBranchEntities(bank.Id, request.Branches);
-        bank.Restriction = DraweeBankAssembler.ToRestrictionEntity(bank.Id, request.Restriction);
+        // Update tracked children in place so EF can distinguish modified, added, and removed rows.
+        DraweeBankAssembler.ApplyUpdate(bank, request.BankName, request.Branches, request.Restriction);
         bank.UpdatedAt = DateTime.UtcNow;
         await _repository.UpdateAsync(bank, ct);
 
@@ -61,9 +59,17 @@ public class UpdateDraweeBankCommandHandler : IRequestHandler<UpdateDraweeBankCo
     }
 
     // Projects the submitted request into a transient aggregate for the no-op snapshot compare.
-    private static Finnova.Models.Domain.Entities.DraweeBank BuildDesired(UpdateDraweeBankCommand request)
+    private static Finnova.Models.Domain.Entities.DraweeBank BuildDesired(
+        UpdateDraweeBankCommand request,
+        Finnova.Models.Domain.Entities.DraweeBank current)
     {
-        var tmp = new Finnova.Models.Domain.Entities.DraweeBank { BankName = request.BankName };
+        var tmp = new Finnova.Models.Domain.Entities.DraweeBank
+        {
+            Id = current.Id,
+            BankCode = current.BankCode,
+            BankName = request.BankName,
+            IsActive = current.IsActive
+        };
         tmp.Branches = DraweeBankAssembler.ToBranchEntities(Guid.Empty, request.Branches);
         tmp.Restriction = DraweeBankAssembler.ToRestrictionEntity(Guid.Empty, request.Restriction);
         return tmp;

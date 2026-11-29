@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Finnova.Models.Contracts.Common;
 using Finnova.Models.Contracts.DocumentNumberControl;
+using Finnova.Service.Authorization;
 using Finnova.Service.DocumentNumberControl.Commands.CreateNumberingScheme;
 using Finnova.Service.DocumentNumberControl.Commands.IssueNumber;
 using Finnova.Service.DocumentNumberControl.Commands.SetSchemeActive;
@@ -27,15 +28,14 @@ public class DocumentNumberControlController : ControllerBase
 
     /// <summary>Paged, filtered scheme list (R4).</summary>
     [HttpGet]
-    [Authorize(Policy = "SystemAdmin")]
-    [ProducesResponseType(typeof(PaginatedResponse<NumberingSchemeResponse>), StatusCodes.Status200OK)]
+    [Authorize(Policy = ProgramAccessPolicyNames.DocumentNumberControlQuery)]
     public async Task<ActionResult<PaginatedResponse<NumberingSchemeResponse>>> GetPaged(
         [FromQuery] string? search, [FromQuery] int page = 1, [FromQuery] int pageSize = 20)
         => Ok(await _mediator.Send(new GetNumberingSchemesPagedQuery(search, page, pageSize)));
 
     /// <summary>Single scheme read incl. sequence state (R4.9). 404 when missing.</summary>
     [HttpGet("{id:guid}")]
-    [Authorize(Policy = "SystemAdmin")]
+    [Authorize(Policy = ProgramAccessPolicyNames.DocumentNumberControlQuery)]
     [ProducesResponseType(typeof(NumberingSchemeResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<NumberingSchemeResponse>> GetById(Guid id)

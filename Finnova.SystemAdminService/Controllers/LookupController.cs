@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Finnova.Models.Contracts.Common;
 using Finnova.Models.Contracts.Lookups;
+using Finnova.Service.Authorization;
 using Finnova.Service.Lookup.Commands.CreateLookupValue;
 using Finnova.Service.Lookup.Commands.UpdateLookupValue;
 using Finnova.Service.Lookup.Commands.DeleteLookupValue;
@@ -20,8 +21,7 @@ public class LookupController : ControllerBase
 
     /// <summary>Paged, filtered admin list. SystemAdmin only (R4, R7.2/7.3).</summary>
     [HttpGet]
-    [Authorize(Policy = "SystemAdmin")]
-    [ProducesResponseType(typeof(PaginatedResponse<LookupValueResponse>), StatusCodes.Status200OK)]
+    [Authorize(Policy = ProgramAccessPolicyNames.LookupQuery)]
     public async Task<ActionResult<PaginatedResponse<LookupValueResponse>>> GetPaged(
         [FromQuery] string? module, [FromQuery] string? type, [FromQuery] bool? isActive,
         [FromQuery] int page = 1, [FromQuery] int pageSize = 20)
@@ -37,8 +37,7 @@ public class LookupController : ControllerBase
 
     /// <summary>Create a lookup value. SystemAdmin only (R2, R7).</summary>
     [HttpPost]
-    [Authorize(Policy = "SystemAdmin")]
-    [ProducesResponseType(typeof(LookupValueResponse), StatusCodes.Status201Created)]
+    [Authorize(Policy = ProgramAccessPolicyNames.LookupAdd)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<LookupValueResponse>> Create([FromBody] CreateLookupValueRequest r)
     {
@@ -49,8 +48,7 @@ public class LookupController : ControllerBase
 
     /// <summary>Update editable fields. SystemAdmin only. 409 on ERR-LKP-005 (R3, R5).</summary>
     [HttpPut("{id:guid}")]
-    [Authorize(Policy = "SystemAdmin")]
-    [ProducesResponseType(typeof(LookupValueResponse), StatusCodes.Status200OK)]
+    [Authorize(Policy = ProgramAccessPolicyNames.LookupModify)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<ActionResult<LookupValueResponse>> Update(Guid id, [FromBody] UpdateLookupValueRequest r)
@@ -59,8 +57,7 @@ public class LookupController : ControllerBase
 
     /// <summary>Delete. SystemAdmin only. 409 on ERR-LKP-005 / in-use (R3.1, R5).</summary>
     [HttpDelete("{id:guid}")]
-    [Authorize(Policy = "SystemAdmin")]
-    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [Authorize(Policy = ProgramAccessPolicyNames.LookupDelete)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Delete(Guid id)

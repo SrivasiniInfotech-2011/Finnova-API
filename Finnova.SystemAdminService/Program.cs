@@ -1,35 +1,14 @@
-using Finnova.Models.Domain.Enums;
-using Finnova.Models.Domain.Exceptions;
 using Finnova.Repository;
 using Finnova.Service;
-using Finnova.Service.Assets.CodeGeneration;
-using Finnova.Service.Auth;
-using Finnova.Service.Customers;
-using Finnova.Service.Customers.Commands;
-using Finnova.Service.Customers.References;
-using Finnova.Service.Customers.Validation;
-using Finnova.Service.GL.Ports;
-using Finnova.Service.IdentityVerification;
-using Finnova.Service.IdentityVerification.Adapters;
-using Finnova.Service.IdentityVerification.Correlation;
-using Finnova.Service.IdentityVerification.External;
-using Finnova.Service.IdentityVerification.Queries;
-using Finnova.Service.IdentityVerification.Storage;
-using Finnova.Service.IdentityVerification.Validation;
-using Finnova.Service.IdentityVerification.Workflow;
-using Finnova.Service.UserManagement.Abstractions;
-using FluentValidation;
+using Finnova.Service.Authorization;
+using Finnova.Service.LoanAccounts.Kyc;
+using Finnova.SystemAdminService.ServiceAuth;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 using System.Security.Claims;
 using System.Text;
-using Finnova.Service.LoanAccounts.Kyc;
-using Finnova.SystemAdminService.ServiceAuth;
-using Microsoft.AspNetCore.RateLimiting;
-using System.Threading.RateLimiting;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -66,6 +45,10 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 builder.Services.AddAuthorization(options =>
 {
     options.AddPolicy("SystemAdmin", p => p.RequireRole("SystemAdmin"));
+    ProgramAccessCatalog.AddPolicies(options);
+    options.AddPolicy(ProgramAccessPolicyNames.GlobalAdministrative, policy =>
+        policy.RequireAuthenticatedUser().RequireAssertion(context =>
+            context.User.IsInRole("Admin") || context.User.IsInRole("SystemAdmin")));
     options.AddPolicy("DOC_MASTER_MAKER", p => p.RequireRole("DOC_MASTER_MAKER"));
     options.AddPolicy("DOC_MASTER_CHECKER", p => p.RequireRole("DOC_MASTER_CHECKER"));
     options.AddPolicy("JveOperationsRead", policy => policy.RequireClaim("permission", "jve.operations.read"));
@@ -96,7 +79,9 @@ builder.Services.AddRateLimiter(o =>
     o.AddFixedWindowLimiter("service-token", l => { l.PermitLimit = 30; l.Window = TimeSpan.FromMinutes(1); l.QueueLimit = 0; });
 });
 
-
+builder.Services.AddScoped<Finnova.Service.ChallanProcessing.ChallanProcessingService>();
+builder.Services.AddScoped<Finnova.Service.ChallanProcessing.JveChallanSubmissionAdapter>();
+builder.Services.AddScoped<Finnova.Service.ChallanProcessing.Ports.IJveChallanSubmissionAdapter>(sp => sp.GetRequiredService<Finnova.Service.ChallanProcessing.JveChallanSubmissionAdapter>());
 // Health checks
 builder.Services.AddHealthChecks();
 

@@ -12,6 +12,56 @@ namespace Finnova.Repository.Migrations
         protected override void Up(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.CreateTable(
+                name: "loan_accounts",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    AccountNumber = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: false),
+                    AccountName = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
+                    Type = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false),
+                    Status = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false),
+                    Balance = table.Column<decimal>(type: "decimal(18,4)", precision: 18, scale: 4, nullable: false),
+                    Currency = table.Column<string>(type: "nvarchar(3)", maxLength: 3, nullable: false),
+                    BranchCode = table.Column<string>(type: "nvarchar(20)", maxLength: 20, nullable: true),
+                    OpenedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    ClosedAt = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    UpdatedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    ApplicationId = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
+                    CustomerId = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
+                    LineOfBusinessId = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
+                    BranchId = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
+                    ProductCode = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: true),
+                    SchemeCode = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: true),
+                    CustomerNameSnapshot = table.Column<string>(type: "nvarchar(300)", maxLength: 300, nullable: true),
+                    CreationNotes = table.Column<string>(type: "nvarchar(1000)", maxLength: 1000, nullable: true),
+                    KycStatus = table.Column<string>(type: "nvarchar(30)", maxLength: 30, nullable: true),
+                    KycFlagged = table.Column<bool>(type: "bit", nullable: false),
+                    KycSource = table.Column<string>(type: "nvarchar(20)", maxLength: 20, nullable: true),
+                    KycCheckedAtUtc = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    KycVerificationSessionId = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
+                    KycPanValidation = table.Column<string>(type: "nvarchar(20)", maxLength: 20, nullable: true),
+                    KycPanNameMatch = table.Column<string>(type: "nvarchar(20)", maxLength: 20, nullable: true),
+                    KycAadhaarValidation = table.Column<string>(type: "nvarchar(20)", maxLength: 20, nullable: true),
+                    KycAadhaarAddressMatch = table.Column<string>(type: "nvarchar(20)", maxLength: 20, nullable: true),
+                    KycProviderReference = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: true),
+                    RowVersion = table.Column<byte[]>(type: "rowversion", rowVersion: true, nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_loan_accounts", x => x.Id);
+                });
+
+            migrationBuilder.CreateIndex(name: "IX_loan_accounts_AccountNumber", table: "loan_accounts", column: "AccountNumber", unique: true);
+            migrationBuilder.CreateIndex(name: "IX_loan_accounts_ApplicationId", table: "loan_accounts", column: "ApplicationId", unique: true, filter: "[ApplicationId] IS NOT NULL");
+            migrationBuilder.CreateIndex(name: "IX_loan_accounts_CustomerId", table: "loan_accounts", column: "CustomerId");
+            migrationBuilder.CreateIndex(name: "IX_loan_accounts_LineOfBusinessId", table: "loan_accounts", column: "LineOfBusinessId");
+            migrationBuilder.CreateIndex(name: "IX_loan_accounts_BranchId", table: "loan_accounts", column: "BranchId");
+            migrationBuilder.CreateIndex(name: "IX_loan_accounts_ProductCode", table: "loan_accounts", column: "ProductCode");
+            migrationBuilder.CreateIndex(name: "IX_loan_accounts_SchemeCode", table: "loan_accounts", column: "SchemeCode");
+            migrationBuilder.CreateIndex(name: "IX_loan_accounts_KycFlagged_KycStatus", table: "loan_accounts", columns: new[] { "KycFlagged", "KycStatus" });
+
+            migrationBuilder.CreateTable(
                 name: "fa_bank_accounts",
                 columns: table => new
                 {
@@ -42,6 +92,29 @@ namespace Finnova.Repository.Migrations
                     EntryMode = table.Column<string>(type: "nvarchar(20)", maxLength: 20, nullable: false),
                     ReceiptType = table.Column<string>(type: "nvarchar(20)", maxLength: 20, nullable: false),
                     Status = table.Column<string>(type: "nvarchar(30)", maxLength: 30, nullable: false),
+                    AuthorizationDecision = table.Column<string>(type: "nvarchar(30)", maxLength: 30, nullable: false),
+                    PostingStatus = table.Column<string>(type: "nvarchar(30)", maxLength: 30, nullable: false),
+                    IsCancelled = table.Column<bool>(type: "bit", nullable: false),
+                    IsBounced = table.Column<bool>(type: "bit", nullable: false),
+                    IsChallaned = table.Column<bool>(type: "bit", nullable: false),
+                    ChallanId = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
+                    AuthorizationRuleId = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
+                    AuthorizationRuleVersion = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: true),
+                    AuthorizationRequired = table.Column<bool>(type: "bit", nullable: false),
+                    AuthorizationActorId = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: true),
+                    AuthorizationActorDisplay = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: true),
+                    AuthorizationAtUtc = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    AuthorizationReason = table.Column<string>(type: "nvarchar(2000)", maxLength: 2000, nullable: true),
+                    RejectionReason = table.Column<string>(type: "nvarchar(2000)", maxLength: 2000, nullable: true),
+                    PostingRequestId = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
+                    PostingSchemaVersion = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: true),
+                    PostingPayloadHash = table.Column<string>(type: "nvarchar(128)", maxLength: 128, nullable: true),
+                    CanonicalJournalId = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
+                    PostingFailureCode = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: true),
+                    PostingFailureMessageSafe = table.Column<string>(type: "nvarchar(2000)", maxLength: 2000, nullable: true),
+                    PostingRecoveryReference = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: true),
+                    PostingUpdatedAtUtc = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    PrintingUnlockedAtUtc = table.Column<DateTime>(type: "datetime2", nullable: true),
                     DocDate = table.Column<DateOnly>(type: "date", nullable: false),
                     ValueDate = table.Column<DateOnly>(type: "date", nullable: false),
                     LineOfBusinessId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
@@ -204,6 +277,8 @@ namespace Finnova.Repository.Migrations
                 });
 
             migrationBuilder.CreateIndex(name: "IX_receipts_ClientRequestId", table: "receipts", column: "ClientRequestId", unique: true);
+            migrationBuilder.CreateIndex(name: "IX_receipts_CustomerId", table: "receipts", column: "CustomerId");
+            migrationBuilder.CreateIndex(name: "IX_receipts_PostingRequestId", table: "receipts", column: "PostingRequestId", unique: true, filter: "[PostingRequestId] IS NOT NULL");
             migrationBuilder.CreateIndex(name: "IX_receipts_ReceiptType_DocNo", table: "receipts", columns: new[] { "ReceiptType", "DocNo" }, unique: true);
             migrationBuilder.CreateIndex(name: "IX_receipts_BranchId_DocDate", table: "receipts", columns: new[] { "BranchId", "DocDate" });
             migrationBuilder.CreateIndex(name: "IX_receipts_CustomerCode", table: "receipts", column: "CustomerCode");
@@ -218,30 +293,11 @@ namespace Finnova.Repository.Migrations
             migrationBuilder.CreateIndex(name: "IX_receipt_lines_LoanAccountId", table: "receipt_lines", column: "LoanAccountId");
             migrationBuilder.CreateIndex(name: "IX_fa_bank_accounts_BankName_AccountNumber", table: "fa_bank_accounts", columns: new[] { "BankName", "AccountNumber" }, unique: true);
 
-            // Existing role rows are owned by the user-management model. This migration adds only
-            // the two roles required by the receipt entry and read policies.
-            migrationBuilder.InsertData(
-                table: "app_roles",
-                columns: new[] { "Id", "Name", "Description", "IsSystem", "CreatedAt" },
-                values: new object[,]
-                {
-                    { new Guid("00000000-0000-0000-0003-000000000005"), "Cashier", "Captures receipts at the branch counter.", true, new DateTime(2024, 1, 1, 0, 0, 0, DateTimeKind.Utc) },
-                    { new Guid("00000000-0000-0000-0003-000000000006"), "BranchCollectionOfficer", "Captures collection receipts for branch customers.", true, new DateTime(2024, 1, 1, 0, 0, 0, DateTimeKind.Utc) }
-                });
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.DeleteData(
-                table: "app_roles",
-                keyColumn: "Id",
-                keyValues: new object[]
-                {
-                    new Guid("00000000-0000-0000-0003-000000000005"),
-                    new Guid("00000000-0000-0000-0003-000000000006")
-                });
-
             migrationBuilder.DropTable(name: "receipt_add_less");
             migrationBuilder.DropTable(name: "receipt_audit_entries");
             migrationBuilder.DropTable(name: "receipt_bank_transfer_details");
@@ -250,6 +306,7 @@ namespace Finnova.Repository.Migrations
             migrationBuilder.DropTable(name: "receipt_lines");
             migrationBuilder.DropTable(name: "receipts");
             migrationBuilder.DropTable(name: "fa_bank_accounts");
+            migrationBuilder.DropTable(name: "loan_accounts");
         }
     }
 }

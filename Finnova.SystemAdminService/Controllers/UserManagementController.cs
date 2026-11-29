@@ -50,7 +50,7 @@ public class UserManagementController : ControllerBase
     [ProducesResponseType(typeof(UserAccountResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<UserAccountResponse>> GetByCode(string code)
-        => Ok(await _mediator.Send(new GetUserRecordByCodeQuery(code)));
+        =>  Ok(await _mediator.Send(new GetUserRecordByCodeQuery(code)));
 
     /// <summary>Create an individual user (R3). 409 on code collision.</summary>
     [HttpPost]

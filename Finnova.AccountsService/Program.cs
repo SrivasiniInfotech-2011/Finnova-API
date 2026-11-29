@@ -45,6 +45,8 @@ builder.Services.AddAuthorization(options =>
     options.AddPolicy("GLMaker", p => p.RequireRole("GLMaker"));
     options.AddPolicy("GLChecker", p => p.RequireRole("GLChecker"));
     options.AddPolicy("SystemAdmin", p => p.RequireRole("SystemAdmin"));
+    options.AddPolicy("CashierChallan", p => p.RequireAuthenticatedUser().RequireClaim("permission", "collections.challan.generate"));
+    options.AddPolicy("ChallanOperations", p => p.RequireAuthenticatedUser().RequireAssertion(ctx => ctx.User.IsInRole("Operations") || ctx.User.HasClaim("permission", "collections.challan.recover")));
     options.AddPolicy("GLRead", p => p.RequireAssertion(ctx =>
         ctx.User.IsInRole("GLMaker") ||
         ctx.User.IsInRole("GLChecker") ||
@@ -75,6 +77,7 @@ builder.Services.AddAuthorization(options =>
         ctx.User.IsInRole("Cashier") || ctx.User.IsInRole("BranchCollectionOfficer") || ctx.User.IsInRole("SystemAdmin")));
     options.AddPolicy("ReceiptRead", p => p.RequireAuthenticatedUser().RequireAssertion(ctx =>
         ctx.User.IsInRole("Cashier") || ctx.User.IsInRole("BranchCollectionOfficer") || ctx.User.IsInRole("SystemAdmin")));
+    options.AddPolicy("CashierChallan", policy => policy.RequireAuthenticatedUser().RequireClaim("permission", "collections.challan.generate"));
 });
 
 // Repository (EF Core + SQL Server)

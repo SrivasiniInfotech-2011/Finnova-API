@@ -42,4 +42,55 @@ public static class DraweeBankAssembler
             StartDate = r.StartDate,
             EndDate = r.EndDate
         };
+
+    public static void ApplyUpdate(
+        Finnova.Models.Domain.Entities.DraweeBank bank,
+        string bankName,
+        IReadOnlyList<DraweeBranchRequest> branches,
+        RestrictionDetailRequest? restriction)
+    {
+        bank.BankName = bankName;
+
+        var desiredBranches = branches.ToDictionary(
+            branch => branch.PlaceCode.Trim(),
+            StringComparer.OrdinalIgnoreCase);
+
+        foreach (var existingBranch in bank.Branches.ToList())
+        {
+            if (!desiredBranches.Remove(existingBranch.PlaceCode.Trim(), out var branch))
+            {
+                bank.Branches.Remove(existingBranch);
+                continue;
+            }
+
+            existingBranch.PlaceCode = branch.PlaceCode.Trim();
+            existingBranch.PlaceName = branch.PlaceName;
+            existingBranch.Address = branch.Address;
+            existingBranch.PostalCode = branch.PostalCode;
+            existingBranch.StartDate = branch.StartDate;
+            existingBranch.EndDate = branch.EndDate;
+        }
+
+        var newBranches = ToBranchEntities(bank.Id, desiredBranches.Values.ToList());
+        foreach (var branch in newBranches)
+            branch.Id = Guid.Empty;
+        bank.Branches.AddRange(newBranches);
+
+        var desiredRestriction = ToRestrictionEntity(bank.Id, restriction);
+        if (desiredRestriction is null)
+        {
+            bank.Restriction = null;
+        }
+        else if (bank.Restriction is null)
+        {
+            desiredRestriction.Id = Guid.Empty;
+            bank.Restriction = desiredRestriction;
+        }
+        else
+        {
+            bank.Restriction.ClearingDays = desiredRestriction.ClearingDays;
+            bank.Restriction.StartDate = desiredRestriction.StartDate;
+            bank.Restriction.EndDate = desiredRestriction.EndDate;
+        }
+    }
 }

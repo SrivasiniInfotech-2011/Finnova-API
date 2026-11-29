@@ -31,8 +31,8 @@
 		<ProjectReference Include="..\Finnova.Models\Finnova.Models.csproj" />
 		<ProjectReference Include="..\Finnova.Repository\Finnova.Repository.csproj" />
 		<!-- Host under test â€” enables WebApplicationFactory<Program> -->
-		<ProjectReference Include="..\Finnova.SystemAdminService\Finnova.SystemAdminService.csproj" />
-		<ProjectReference Include="..\Finnova.AccountsService\Finnova.AccountsService.csproj" />
+		<ProjectReference Include="..\Finnova.SystemAdminService\Finnova.SystemAdminService.csproj" Aliases="global,SystemAdminHost" />
+		<ProjectReference Include="..\Finnova.AccountsService\Finnova.AccountsService.csproj" Aliases="global,AccountsHost" />
 	</ItemGroup>
 
 </Project>

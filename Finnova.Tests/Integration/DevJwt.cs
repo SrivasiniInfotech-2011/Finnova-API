@@ -24,6 +24,7 @@ public static class DevJwt
     public const string SigningKey = "dev-only-signing-key-change-me-min-32-bytes-long-0123456789";
 
     public const string SystemAdminRole = "SystemAdmin";
+    public static readonly Guid ProgramAccessUserId = new("00000000-0000-0000-0000-000000000101");
 
     private static SigningCredentials Credentials() =>
         new(new SymmetricSecurityKey(Encoding.UTF8.GetBytes(SigningKey)),
@@ -73,6 +74,17 @@ public static class DevJwt
 
     /// <summary>Convenience: a valid SystemAdmin token.</summary>
     public static string SystemAdmin() => ForRole(SystemAdminRole);
+
+    public static string ForUser(Guid userId, params string[] roles)
+    {
+        var claims = new List<Claim>
+        {
+            new(JwtRegisteredClaimNames.Sub, userId.ToString()),
+            new(ClaimTypes.NameIdentifier, userId.ToString())
+        };
+        claims.AddRange(roles.Select(role => new Claim(ClaimTypes.Role, role)));
+        return Write(claims, DateTime.UtcNow.AddMinutes(30));
+    }
 
     /// <summary>A valid, unexpired token for an authenticated caller WITHOUT the SystemAdmin role.</summary>
     public static string NoRole()
