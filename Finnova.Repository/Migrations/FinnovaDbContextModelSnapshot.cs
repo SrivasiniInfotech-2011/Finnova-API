@@ -6377,6 +6377,197 @@ namespace Finnova.Repository.Migrations
                     b.ToTable("restriction_details", (string)null);
                 });
 
+            modelBuilder.Entity("Finnova.Models.Domain.Entities.RoleCenter", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("role_centers", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = new Guid("00000000-0000-0000-0003-000000000001"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "System Admin",
+                            UpdatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("00000000-0000-0000-0003-000000000002"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Origination",
+                            UpdatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("00000000-0000-0000-0003-000000000003"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Operations",
+                            UpdatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        });
+                });
+
+            modelBuilder.Entity("Finnova.Models.Domain.Entities.RoleCenterProgram", b =>
+                {
+                    b.Property<Guid>("RoleCenterId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ProgramId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("RoleCenterId", "ProgramId");
+
+                    b.HasIndex("ProgramId");
+
+                    b.ToTable("role_center_programs", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            RoleCenterId = new Guid("00000000-0000-0000-0003-000000000001"),
+                            ProgramId = new Guid("00000000-0000-0000-0001-000000000009")
+                        },
+                        new
+                        {
+                            RoleCenterId = new Guid("00000000-0000-0000-0003-000000000001"),
+                            ProgramId = new Guid("00000000-0000-0000-0001-000000000010")
+                        },
+                        new
+                        {
+                            RoleCenterId = new Guid("00000000-0000-0000-0003-000000000001"),
+                            ProgramId = new Guid("00000000-0000-0000-0001-000000000002")
+                        },
+                        new
+                        {
+                            RoleCenterId = new Guid("00000000-0000-0000-0003-000000000001"),
+                            ProgramId = new Guid("00000000-0000-0000-0001-000000000003")
+                        },
+                        new
+                        {
+                            RoleCenterId = new Guid("00000000-0000-0000-0003-000000000001"),
+                            ProgramId = new Guid("00000000-0000-0000-0001-000000000004")
+                        },
+                        new
+                        {
+                            RoleCenterId = new Guid("00000000-0000-0000-0003-000000000001"),
+                            ProgramId = new Guid("00000000-0000-0000-0001-000000000005")
+                        },
+                        new
+                        {
+                            RoleCenterId = new Guid("00000000-0000-0000-0003-000000000001"),
+                            ProgramId = new Guid("00000000-0000-0000-0001-000000000006")
+                        },
+                        new
+                        {
+                            RoleCenterId = new Guid("00000000-0000-0000-0003-000000000001"),
+                            ProgramId = new Guid("00000000-0000-0000-0001-000000000007")
+                        },
+                        new
+                        {
+                            RoleCenterId = new Guid("00000000-0000-0000-0003-000000000001"),
+                            ProgramId = new Guid("00000000-0000-0000-0001-000000000011")
+                        },
+                        new
+                        {
+                            RoleCenterId = new Guid("00000000-0000-0000-0003-000000000001"),
+                            ProgramId = new Guid("00000000-0000-0000-0001-000000000012")
+                        },
+                        new
+                        {
+                            RoleCenterId = new Guid("00000000-0000-0000-0003-000000000001"),
+                            ProgramId = new Guid("00000000-0000-0000-0001-000000000013")
+                        },
+                        new
+                        {
+                            RoleCenterId = new Guid("00000000-0000-0000-0003-000000000001"),
+                            ProgramId = new Guid("00000000-0000-0000-0001-000000000014")
+                        },
+                        new
+                        {
+                            RoleCenterId = new Guid("00000000-0000-0000-0003-000000000001"),
+                            ProgramId = new Guid("00000000-0000-0000-0001-000000000015")
+                        },
+                        new
+                        {
+                            RoleCenterId = new Guid("00000000-0000-0000-0003-000000000001"),
+                            ProgramId = new Guid("00000000-0000-0000-0001-000000000016")
+                        },
+                        new
+                        {
+                            RoleCenterId = new Guid("00000000-0000-0000-0003-000000000001"),
+                            ProgramId = new Guid("00000000-0000-0000-0001-000000000001")
+                        },
+                        new
+                        {
+                            RoleCenterId = new Guid("00000000-0000-0000-0003-000000000002"),
+                            ProgramId = new Guid("00000000-0000-0000-0001-000000000017")
+                        },
+                        new
+                        {
+                            RoleCenterId = new Guid("00000000-0000-0000-0003-000000000002"),
+                            ProgramId = new Guid("00000000-0000-0000-0001-000000000018")
+                        },
+                        new
+                        {
+                            RoleCenterId = new Guid("00000000-0000-0000-0003-000000000003"),
+                            ProgramId = new Guid("00000000-0000-0000-0001-000000000019")
+                        },
+                        new
+                        {
+                            RoleCenterId = new Guid("00000000-0000-0000-0003-000000000003"),
+                            ProgramId = new Guid("00000000-0000-0000-0001-000000000020")
+                        },
+                        new
+                        {
+                            RoleCenterId = new Guid("00000000-0000-0000-0003-000000000003"),
+                            ProgramId = new Guid("00000000-0000-0000-0001-000000000021")
+                        },
+                        new
+                        {
+                            RoleCenterId = new Guid("00000000-0000-0000-0003-000000000003"),
+                            ProgramId = new Guid("00000000-0000-0000-0001-000000000022")
+                        },
+                        new
+                        {
+                            RoleCenterId = new Guid("00000000-0000-0000-0003-000000000003"),
+                            ProgramId = new Guid("00000000-0000-0000-0001-000000000023")
+                        },
+                        new
+                        {
+                            RoleCenterId = new Guid("00000000-0000-0000-0003-000000000003"),
+                            ProgramId = new Guid("00000000-0000-0000-0001-000000000024")
+                        },
+                        new
+                        {
+                            RoleCenterId = new Guid("00000000-0000-0000-0003-000000000003"),
+                            ProgramId = new Guid("00000000-0000-0000-0001-000000000025")
+                        });
+                });
+
             modelBuilder.Entity("Finnova.Models.Domain.Entities.RoutingSnapshot", b =>
                 {
                     b.Property<Guid>("Id")
@@ -6563,10 +6754,10 @@ namespace Finnova.Repository.Migrations
                         {
                             Id = new Guid("00000000-0000-0000-0001-000000000004"),
                             CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
-                            DisplayName = "Document Number Control",
+                            DisplayName = "Document Numbering",
                             IsActive = true,
                             Module = "SystemAdmin",
-                            ProgramName = "DocumentNumberControl",
+                            ProgramName = "DocumentNumbering",
                             UpdatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
                         },
                         new
@@ -6617,6 +6808,166 @@ namespace Finnova.Repository.Migrations
                             IsActive = true,
                             Module = "SystemAdmin",
                             ProgramName = "Organization",
+                            UpdatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("00000000-0000-0000-0001-000000000010"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayName = "Branch Master",
+                            IsActive = true,
+                            Module = "SystemAdmin",
+                            ProgramName = "BranchMaster",
+                            UpdatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("00000000-0000-0000-0001-000000000011"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayName = "Drawee Bank Master",
+                            IsActive = true,
+                            Module = "SystemAdmin",
+                            ProgramName = "DraweeBankMaster",
+                            UpdatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("00000000-0000-0000-0001-000000000012"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayName = "Asset Master",
+                            IsActive = true,
+                            Module = "SystemAdmin",
+                            ProgramName = "AssetMaster",
+                            UpdatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("00000000-0000-0000-0001-000000000013"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayName = "Document Master",
+                            IsActive = true,
+                            Module = "SystemAdmin",
+                            ProgramName = "DocumentMaster",
+                            UpdatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("00000000-0000-0000-0001-000000000014"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayName = "Customer Onboarding",
+                            IsActive = true,
+                            Module = "SystemAdmin",
+                            ProgramName = "CustomerOnboarding",
+                            UpdatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("00000000-0000-0000-0001-000000000015"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayName = "Identity Verification",
+                            IsActive = true,
+                            Module = "SystemAdmin",
+                            ProgramName = "IdentityVerification",
+                            UpdatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("00000000-0000-0000-0001-000000000016"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayName = "Challan Rule Creation",
+                            IsActive = true,
+                            Module = "SystemAdmin",
+                            ProgramName = "ChallanRuleCreation",
+                            UpdatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("00000000-0000-0000-0001-000000000017"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayName = "Application Processing",
+                            IsActive = true,
+                            Module = "Origination",
+                            ProgramName = "ApplicationProcessing",
+                            UpdatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("00000000-0000-0000-0001-000000000018"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayName = "Challan Generation",
+                            IsActive = true,
+                            Module = "Origination",
+                            ProgramName = "ChallanGeneration",
+                            UpdatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("00000000-0000-0000-0001-000000000019"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayName = "Demand Run",
+                            IsActive = true,
+                            Module = "Operations",
+                            ProgramName = "DemandRun",
+                            UpdatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("00000000-0000-0000-0001-000000000020"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayName = "Demand Generation Output",
+                            IsActive = true,
+                            Module = "Operations",
+                            ProgramName = "DemandGenerationOutput",
+                            UpdatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("00000000-0000-0000-0001-000000000021"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayName = "Demand Spooling",
+                            IsActive = true,
+                            Module = "Operations",
+                            ProgramName = "DemandSpooling",
+                            UpdatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("00000000-0000-0000-0001-000000000022"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayName = "Receipt Appropriation",
+                            IsActive = true,
+                            Module = "Operations",
+                            ProgramName = "ReceiptAppropriation",
+                            UpdatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("00000000-0000-0000-0001-000000000023"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayName = "Receipt Processing",
+                            IsActive = true,
+                            Module = "Operations",
+                            ProgramName = "ReceiptProcessing",
+                            UpdatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("00000000-0000-0000-0001-000000000024"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayName = "Receipt Authorization",
+                            IsActive = true,
+                            Module = "Operations",
+                            ProgramName = "ReceiptAuthorization",
+                            UpdatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("00000000-0000-0000-0001-000000000025"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayName = "Receipts",
+                            IsActive = true,
+                            Module = "Operations",
+                            ProgramName = "Receipts",
                             UpdatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
                         });
                 });
@@ -7695,6 +8046,25 @@ namespace Finnova.Repository.Migrations
                         .HasForeignKey("Finnova.Models.Domain.Entities.RestrictionDetail", "DraweeBankId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Finnova.Models.Domain.Entities.RoleCenterProgram", b =>
+                {
+                    b.HasOne("Finnova.Models.Domain.Entities.ScreenProgram", "Program")
+                        .WithMany()
+                        .HasForeignKey("ProgramId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Finnova.Models.Domain.Entities.RoleCenter", "RoleCenter")
+                        .WithMany()
+                        .HasForeignKey("RoleCenterId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Program");
+
+                    b.Navigation("RoleCenter");
                 });
 
             modelBuilder.Entity("Finnova.Models.Domain.Entities.RoutingSnapshot", b =>

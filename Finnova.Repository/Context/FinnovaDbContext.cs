@@ -32,6 +32,8 @@ public class FinnovaDbContext : DbContext
     public DbSet<UserAccessAssignment> UserAccessAssignments => Set<UserAccessAssignment>();
     public DbSet<UserBranchAssociation> UserBranchAssociations => Set<UserBranchAssociation>();
     public DbSet<UserManagementAuditEntry> UserManagementAuditEntries => Set<UserManagementAuditEntry>();
+    public DbSet<RoleCenter> RoleCenters => Set<RoleCenter>();
+    public DbSet<RoleCenterProgram> RoleCenterPrograms => Set<RoleCenterProgram>();
     public DbSet<ScreenProgram> ScreenPrograms => Set<ScreenProgram>();
     public DbSet<LineOfBusiness> LinesOfBusiness => Set<LineOfBusiness>();
     public DbSet<DraweeBank> DraweeBanks => Set<DraweeBank>();

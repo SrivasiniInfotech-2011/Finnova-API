@@ -43,7 +43,8 @@ public sealed class ProgramAccessService(IUserManagementRepository userRepositor
         var (rows, branches) = await userRepository.GetEffectiveAccessAsync(userId, cancellationToken);
         var candidates = rows.Where(row =>
                 row.ProgramId == program.Id &&
-                string.Equals(row.RoleCenterName, requirement.RequiredRoleCenter, StringComparison.Ordinal) &&
+                (requirement.Action == ProgramAccessAction.Menu ||
+                 string.Equals(row.RoleCenterName, requirement.RequiredRoleCenter, StringComparison.Ordinal)) &&
                 Allows(row, requirement.Action))
             .ToList();
 
@@ -78,6 +79,7 @@ public sealed class ProgramAccessService(IUserManagementRepository userRepositor
 
     private static bool Allows(UserAccessAssignment row, ProgramAccessAction action) => action switch
     {
+        ProgramAccessAction.Menu => true,
         ProgramAccessAction.Query => row.CanQuery,
         ProgramAccessAction.Add => row.CanAdd,
         ProgramAccessAction.Modify => row.CanModify,

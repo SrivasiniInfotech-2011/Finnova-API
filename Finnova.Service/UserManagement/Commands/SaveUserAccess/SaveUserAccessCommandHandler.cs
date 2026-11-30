@@ -51,6 +51,24 @@ public class SaveUserAccessCommandHandler : IRequestHandler<SaveUserAccessComman
             branches = merged.Branches;
         }
 
+        var mappedProgramIdsByRoleCenter = new Dictionary<string, HashSet<Guid>>(StringComparer.OrdinalIgnoreCase);
+        foreach (var roleCenterName in rows.Select(row => row.RoleCenterName.Trim())
+                     .Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            var mappedPrograms = await _repository.GetActiveProgramsForRoleCenterAsync(roleCenterName, ct);
+            mappedProgramIdsByRoleCenter[roleCenterName] = mappedPrograms.Select(program => program.Id).ToHashSet();
+        }
+
+        foreach (var row in rows)
+        {
+            if (!mappedProgramIdsByRoleCenter.TryGetValue(row.RoleCenterName.Trim(), out var mappedProgramIds) ||
+                !mappedProgramIds.Contains(row.ProgramId))
+            {
+                throw new UserValidationException(
+                    $"Program '{row.ProgramName}' is not mapped to Role Center '{row.RoleCenterName}'.");
+            }
+        }
+
         var assignments = rows.Select(r =>
         {
             var programName = ResolveProgramName(r, programsById);

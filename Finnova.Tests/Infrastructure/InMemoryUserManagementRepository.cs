@@ -13,6 +13,8 @@ public sealed class InMemoryUserManagementRepository : IUserManagementRepository
     public readonly List<UserAccessAssignment> Access = new();
     public readonly List<UserBranchAssociation> Branches = new();
     public readonly List<UserManagementAuditEntry> Audit = new();
+    public readonly List<RoleCenter> RoleCenters = new();
+    public readonly List<RoleCenterProgram> RoleCenterProgramMappings = new();
     public readonly List<ScreenProgram> Programs = new();
     public readonly List<LineOfBusiness> Lobs = new();
     public readonly List<Location> Locations = new();
@@ -120,6 +122,25 @@ public sealed class InMemoryUserManagementRepository : IUserManagementRepository
 
     public Task<List<ScreenProgram>> GetActiveProgramsAsync(CancellationToken ct = default)
         => Task.FromResult(Programs.Where(p => p.IsActive).ToList());
+
+    public Task<List<RoleCenter>> GetActiveRoleCentersAsync(CancellationToken ct = default)
+        => Task.FromResult(RoleCenters.Where(r => r.IsActive)
+            .OrderBy(r => r.Name, StringComparer.Ordinal).ToList());
+
+    public Task<List<ScreenProgram>> GetActiveProgramsForRoleCenterAsync(
+        string roleCenterName, CancellationToken ct = default)
+    {
+        var roleCenter = RoleCenters.FirstOrDefault(center =>
+            center.IsActive && string.Equals(center.Name, roleCenterName.Trim(), StringComparison.OrdinalIgnoreCase));
+        if (roleCenter is null) return Task.FromResult(new List<ScreenProgram>());
+
+        var programIds = RoleCenterProgramMappings
+            .Where(mapping => mapping.RoleCenterId == roleCenter.Id)
+            .Select(mapping => mapping.ProgramId)
+            .ToHashSet();
+        return Task.FromResult(Programs.Where(program => program.IsActive && programIds.Contains(program.Id))
+            .OrderBy(program => program.ProgramName, StringComparer.Ordinal).ToList());
+    }
 
     public Task<List<LineOfBusiness>> GetActiveLinesOfBusinessAsync(CancellationToken ct = default)
         => Task.FromResult(Lobs.Where(l => l.IsActive).OrderBy(l => l.LOB_Name).ToList());

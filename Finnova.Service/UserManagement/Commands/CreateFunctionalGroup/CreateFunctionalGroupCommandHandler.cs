@@ -3,7 +3,6 @@ using Finnova.Models.Domain.Entities;
 using Finnova.Models.Domain.Enums;
 using Finnova.Repository.Interfaces;
 using Finnova.Service.UserManagement.Helpers;
-using Finnova.Service.UserManagement.Internal;
 using Finnova.Service.UserManagement.Mappers;
 using MediatR;
 
@@ -21,18 +20,14 @@ public class CreateFunctionalGroupCommandHandler : IRequestHandler<CreateFunctio
             request.RoleCenterName,
             candidate => _repository.FunctionalGroupCodeExistsAsync(candidate, ct).GetAwaiter().GetResult());
 
-        // Resolve each catalog program NAME to its active programs row so each clubbed function
-        // carries the FK (ProgramId); names with no active program row are skipped.
-        var programsByName = (await _repository.GetActiveProgramsAsync(ct))
-            .ToDictionary(p => p.ProgramName, StringComparer.OrdinalIgnoreCase);
+        var programs = (await _repository.GetActiveProgramsForRoleCenterAsync(request.RoleCenterName, ct))
+            .OrderBy(program => program.ProgramName, StringComparer.Ordinal)
+            .ToList();
 
         var functions = new List<FunctionalGroupFunction>();
         var programNamesById = new Dictionary<Guid, string>();
-        foreach (var name in RoleCenterCatalog.ProgramsFor(request.RoleCenterName))
+        foreach (var program in programs)
         {
-            if (!programsByName.TryGetValue(name, out var program))
-                continue;
-
             functions.Add(new FunctionalGroupFunction
             {
                 ProgramId = program.Id,

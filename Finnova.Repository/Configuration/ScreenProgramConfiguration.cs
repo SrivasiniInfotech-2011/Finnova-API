@@ -26,21 +26,38 @@ public class ScreenProgramConfiguration : IEntityTypeConfiguration<ScreenProgram
             Seed(1, "LookupMaster", "Lookup Master", seeded),
             Seed(2, "NationalityMaster", "Nationality Master", seeded),
             Seed(3, "OrganizationHierarchy", "Organization Hierarchy", seeded),
-            Seed(4, "DocumentNumberControl", "Document Number Control", seeded),
+            Seed(4, "DocumentNumbering", "Document Numbering", seeded),
             Seed(5, "CourtMaster", "Court Master", seeded),
             Seed(6, "EntityMaster", "Entity Master", seeded),
             Seed(7, "UserManagement", "User Management", seeded),
             Seed(8, "LocationMaster", "Location Master", seeded),
-            Seed(9, "Organization", "Organization", seeded));
+            Seed(9, "Organization", "Organization", seeded),
+            Seed(10, "BranchMaster", "Branch Master", seeded),
+            Seed(11, "DraweeBankMaster", "Drawee Bank Master", seeded),
+            Seed(12, "AssetMaster", "Asset Master", seeded),
+            Seed(13, "DocumentMaster", "Document Master", seeded),
+            Seed(14, "CustomerOnboarding", "Customer Onboarding", seeded),
+            Seed(15, "IdentityVerification", "Identity Verification", seeded),
+            Seed(16, "ChallanRuleCreation", "Challan Rule Creation", seeded),
+            Seed(17, "ApplicationProcessing", "Application Processing", seeded, "Origination"),
+            Seed(18, "ChallanGeneration", "Challan Generation", seeded, "Origination"),
+            Seed(19, "DemandRun", "Demand Run", seeded, "Operations"),
+            Seed(20, "DemandGenerationOutput", "Demand Generation Output", seeded, "Operations"),
+            Seed(21, "DemandSpooling", "Demand Spooling", seeded, "Operations"),
+            Seed(22, "ReceiptAppropriation", "Receipt Appropriation", seeded, "Operations"),
+            Seed(23, "ReceiptProcessing", "Receipt Processing", seeded, "Operations"),
+            Seed(24, "ReceiptAuthorization", "Receipt Authorization", seeded, "Operations"),
+            Seed(25, "Receipts", "Receipts", seeded, "Operations"));
     }
 
-    private static ScreenProgram Seed(int n, string programName, string displayName, DateTime at)
+    private static ScreenProgram Seed(
+        int n, string programName, string displayName, DateTime at, string module = "SystemAdmin")
         => new()
         {
             Id = new Guid($"00000000-0000-0000-0001-0000000000{n:D2}"),
             ProgramName = programName,
             DisplayName = displayName,
-            Module = "SystemAdmin",
+            Module = module,
             IsActive = true,
             CreatedAt = at,
             UpdatedAt = at

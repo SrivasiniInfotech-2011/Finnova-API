@@ -106,4 +106,45 @@ public class SaveUserAccessBranchTests
         Assert.False(selection.IsAll);
         Assert.Equal("FORT", selection.BranchCode);
     }
+
+    [Fact]
+    public async Task Save_WithProgramOutsideRoleCenterMapping_ThrowsWithoutPersisting()
+    {
+        var (repo, user, lob) = Seed();
+        var systemAdmin = new RoleCenter
+        {
+            Id = Guid.NewGuid(), Name = "System Admin", IsActive = true
+        };
+        var program = new ScreenProgram
+        {
+            Id = Guid.NewGuid(), ProgramName = "CourtMaster", DisplayName = "Court Master", IsActive = true
+        };
+        repo.RoleCenters.Add(systemAdmin);
+        repo.Programs.Add(program);
+        repo.RoleCenterProgramMappings.Add(new RoleCenterProgram
+        {
+            RoleCenterId = systemAdmin.Id,
+            ProgramId = program.Id
+        });
+        var request = new SaveUserAccessCommand(
+            user.Id,
+            lob.Id,
+            new[]
+            {
+                new AccessRightRow(
+                    "OPERATIONCOURTMASTER", "Operations", program.Id, program.ProgramName, program.DisplayName,
+                    false, false, true, false)
+            },
+            new[] { new BranchSelection(null, true, "ALL") },
+            null,
+            Admin);
+        var handler = new SaveUserAccessCommandHandler(repo);
+
+        var error = await Assert.ThrowsAsync<UserValidationException>(
+            () => handler.Handle(request, default));
+
+        Assert.Contains("is not mapped to Role Center 'Operations'", error.Message);
+        Assert.Empty(repo.Access);
+        Assert.Empty(repo.Branches);
+    }
 }

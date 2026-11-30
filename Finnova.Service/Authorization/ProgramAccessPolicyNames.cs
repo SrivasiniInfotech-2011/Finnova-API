@@ -22,9 +22,7 @@ public static class ProgramAccessPolicyNames
     public const string CourtAdd = "ProgramAccess.CourtMaster.Add";
     public const string CourtModify = "ProgramAccess.CourtMaster.Modify";
 
-    public const string EntityQuery = "ProgramAccess.EntityMaster.Query";
-    public const string EntityAdd = "ProgramAccess.EntityMaster.Add";
-    public const string EntityModify = "ProgramAccess.EntityMaster.Modify";
+    public const string EntityMenu = "ProgramAccess.EntityMaster.Menu";
 
     public const string LocationQuery = "ProgramAccess.LocationMaster.Query";
     public const string LocationAdd = "ProgramAccess.LocationMaster.Add";

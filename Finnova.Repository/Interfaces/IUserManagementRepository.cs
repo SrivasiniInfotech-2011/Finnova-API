@@ -39,7 +39,10 @@ public interface IUserManagementRepository
     Task<List<UserAccessAssignment>> GetAccessAssignmentsByUserAsync(Guid userId, CancellationToken ct = default);
     Task<(List<UserAccessAssignment> Rows, List<UserBranchAssociation> Branches)> GetEffectiveAccessAsync(
         Guid userId, CancellationToken ct = default);
+    Task<List<RoleCenter>> GetActiveRoleCentersAsync(CancellationToken ct = default);
     Task<List<ScreenProgram>> GetActiveProgramsAsync(CancellationToken ct = default);
+    Task<List<ScreenProgram>> GetActiveProgramsForRoleCenterAsync(
+        string roleCenterName, CancellationToken ct = default);
 
     // Master lookups (lines_of_business / programs)
     Task<List<LineOfBusiness>> GetActiveLinesOfBusinessAsync(CancellationToken ct = default);

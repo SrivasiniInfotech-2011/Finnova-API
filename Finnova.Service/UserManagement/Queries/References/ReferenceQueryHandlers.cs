@@ -50,11 +50,15 @@ public class GetProgramsRefQueryHandler : IRequestHandler<GetProgramsRefQuery, L
 
 public class GetRoleCentersQueryHandler : IRequestHandler<GetRoleCentersQuery, List<ReferenceItemResponse>>
 {
-    public Task<List<ReferenceItemResponse>> Handle(GetRoleCentersQuery request, CancellationToken ct)
+    private readonly IUserManagementRepository _repository;
+
+    public GetRoleCentersQueryHandler(IUserManagementRepository repository) => _repository = repository;
+
+    public async Task<List<ReferenceItemResponse>> Handle(GetRoleCentersQuery request, CancellationToken ct)
     {
-        var items = new List<ReferenceItemResponse> { new("ALL", "ALL") };   // R9.5
-        items.AddRange(RoleCenterCatalog.RoleCenters().Select(r => new ReferenceItemResponse(r, r)));
-        return Task.FromResult(items);
+        var roleCenters = await _repository.GetActiveRoleCentersAsync(ct);
+        return roleCenters.Select(roleCenter =>
+            new ReferenceItemResponse(roleCenter.Name, roleCenter.Name)).ToList();
     }
 }
 
@@ -65,27 +69,15 @@ public class GetRoleCenterProgramsQueryHandler : IRequestHandler<GetRoleCenterPr
 
     public async Task<List<AccessRightRow>> Handle(GetRoleCenterProgramsQuery request, CancellationToken ct)
     {
-        // Resolve each catalog program NAME to its active programs row so the emitted row carries
-        // the FK (ProgramId) and a DisplayName label; names with no active program row are skipped.
-        var byName = (await _repository.GetActiveProgramsAsync(ct))
-            .ToDictionary(p => p.ProgramName, StringComparer.OrdinalIgnoreCase);
-
-        var rows = new List<AccessRightRow>();
-        foreach (var name in RoleCenterCatalog.ProgramsFor(request.RoleCenterName))
-        {
-            if (!byName.TryGetValue(name, out var program))
-                continue;
-
-            rows.Add(new AccessRightRow(
+        var programs = await _repository.GetActiveProgramsForRoleCenterAsync(request.RoleCenterName, ct);
+        return programs.OrderBy(program => program.ProgramName, StringComparer.Ordinal)
+            .Select(program => new AccessRightRow(
                 RoleCodeBuilder.Build(request.RoleCenterName, program.ProgramName),   // R8.4
                 request.RoleCenterName,
                 program.Id,
                 program.ProgramName,
                 program.DisplayName,
-                false, false, false, false));
-        }
-
-        return rows;
+                false, false, false, false)).ToList();
     }
 }
 

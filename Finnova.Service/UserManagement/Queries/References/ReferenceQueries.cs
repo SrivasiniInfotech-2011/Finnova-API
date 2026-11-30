@@ -12,10 +12,10 @@ public record GetAccessibleLinesOfBusinessQuery() : IRequest<List<LineOfBusiness
 // Active programs sourced from the programs master.
 public record GetProgramsRefQuery() : IRequest<List<ProgramRefResponse>>;
 
-// Active role centers, includes ALL (R8.1/9.5).
+// Active role centers sourced from the role_centers master.
 public record GetRoleCentersQuery() : IRequest<List<ReferenceItemResponse>>;
 
-// Programs for a role center as access rows with flags defaulting false (R8.3/8.4).
+// Programs mapped to a role center through user_access_assignments; flags default to false.
 public record GetRoleCenterProgramsQuery(string RoleCenterName) : IRequest<List<AccessRightRow>>;
 
 // Branch Location Tree for a LOB, includes ALL (R9.1-9.3).

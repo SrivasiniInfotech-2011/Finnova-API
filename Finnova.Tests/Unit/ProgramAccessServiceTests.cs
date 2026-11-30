@@ -25,7 +25,9 @@ public sealed class ProgramAccessServiceTests
         bool canQuery = true,
         bool canAdd = false,
         bool canModify = false,
-        bool canDelete = false)
+        bool canDelete = false,
+        string programName = "LookupMaster",
+        string roleCenterName = "System Admin")
     {
         var repository = new InMemoryUserManagementRepository();
         var userId = Guid.NewGuid();
@@ -34,7 +36,7 @@ public sealed class ProgramAccessServiceTests
         repository.Programs.Add(new ScreenProgram
         {
             Id = programId,
-            ProgramName = "LookupMaster",
+            ProgramName = programName,
             IsActive = true
         });
         repository.Lobs.Add(new LineOfBusiness { Id = LobId, IsActive = true });
@@ -42,7 +44,7 @@ public sealed class ProgramAccessServiceTests
         {
             UserAccountId = userId,
             LineOfBusinessId = LobId,
-            RoleCenterName = "System Admin",
+            RoleCenterName = roleCenterName,
             ProgramId = programId,
             CanQuery = canQuery,
             CanAdd = canAdd,
@@ -69,6 +71,24 @@ public sealed class ProgramAccessServiceTests
         var service = new ProgramAccessService(repository);
 
         var result = await service.HasAccessAsync(User(userId), Requirement(ProgramAccessAction.Query), null, null);
+
+        Assert.True(result);
+    }
+
+    [Fact]
+    public async Task EntityMenuAccess_AllowsAssignedProgramWithoutCrudFlags()
+    {
+        var (repository, userId, _) = Seed(
+            canQuery: false,
+            canAdd: false,
+            canModify: false,
+            canDelete: false,
+            programName: "EntityMaster",
+            roleCenterName: "Origination");
+        var service = new ProgramAccessService(repository);
+
+        var result = await service.HasAccessAsync(
+            User(userId), ProgramAccessCatalog.EntityMenu, null, null);
 
         Assert.True(result);
     }

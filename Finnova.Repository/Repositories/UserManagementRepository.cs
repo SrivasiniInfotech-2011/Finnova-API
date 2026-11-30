@@ -180,6 +180,22 @@ public class UserManagementRepository(FinnovaDbContext db)
             .Where(x => x.IsActive)
             .ToListAsync(ct);
 
+    public async Task<List<RoleCenter>> GetActiveRoleCentersAsync(CancellationToken ct = default)
+        => await Context.RoleCenters.AsNoTracking()
+            .Where(x => x.IsActive)
+            .OrderBy(x => x.Name)
+            .ToListAsync(ct);
+
+    public async Task<List<ScreenProgram>> GetActiveProgramsForRoleCenterAsync(
+        string roleCenterName, CancellationToken ct = default)
+        => await Context.RoleCenterPrograms.AsNoTracking()
+            .Where(mapping => mapping.RoleCenter.IsActive &&
+                              mapping.Program.IsActive &&
+                              mapping.RoleCenter.Name == roleCenterName.Trim())
+            .Select(mapping => mapping.Program)
+            .OrderBy(program => program.ProgramName)
+            .ToListAsync(ct);
+
     public async Task<List<LineOfBusiness>> GetActiveLinesOfBusinessAsync(CancellationToken ct = default)
         => await Context.LinesOfBusiness.AsNoTracking()
             .Where(x => x.IsActive)

@@ -24,16 +24,14 @@ public static class ProgramAccessCatalog
     public static readonly ProgramAccessRequirement CourtAdd = Create("CourtMaster", ProgramAccessAction.Add);
     public static readonly ProgramAccessRequirement CourtModify = Create("CourtMaster", ProgramAccessAction.Modify);
 
-    public static readonly ProgramAccessRequirement EntityQuery = Create("EntityMaster", ProgramAccessAction.Query);
-    public static readonly ProgramAccessRequirement EntityAdd = Create("EntityMaster", ProgramAccessAction.Add);
-    public static readonly ProgramAccessRequirement EntityModify = Create("EntityMaster", ProgramAccessAction.Modify);
+    public static readonly ProgramAccessRequirement EntityMenu = Create("EntityMaster", ProgramAccessAction.Menu);
 
     public static readonly ProgramAccessRequirement LocationQuery = Create("LocationMaster", ProgramAccessAction.Query);
     public static readonly ProgramAccessRequirement LocationAdd = Create("LocationMaster", ProgramAccessAction.Add);
     public static readonly ProgramAccessRequirement LocationDelete = Create("LocationMaster", ProgramAccessAction.Delete);
 
     public static readonly ProgramAccessRequirement DocumentNumberControlQuery =
-        Create("DocumentNumberControl", ProgramAccessAction.Query);
+        Create("DocumentNumbering", ProgramAccessAction.Query);
 
     public static IEnumerable<(string Name, ProgramAccessRequirement Requirement)> Policies()
     {
@@ -51,9 +49,7 @@ public static class ProgramAccessCatalog
         yield return (ProgramAccessPolicyNames.CourtQuery, CourtQuery);
         yield return (ProgramAccessPolicyNames.CourtAdd, CourtAdd);
         yield return (ProgramAccessPolicyNames.CourtModify, CourtModify);
-        yield return (ProgramAccessPolicyNames.EntityQuery, EntityQuery);
-        yield return (ProgramAccessPolicyNames.EntityAdd, EntityAdd);
-        yield return (ProgramAccessPolicyNames.EntityModify, EntityModify);
+        yield return (ProgramAccessPolicyNames.EntityMenu, EntityMenu);
         yield return (ProgramAccessPolicyNames.LocationQuery, LocationQuery);
         yield return (ProgramAccessPolicyNames.LocationAdd, LocationAdd);
         yield return (ProgramAccessPolicyNames.LocationDelete, LocationDelete);

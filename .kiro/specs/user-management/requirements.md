@@ -172,11 +172,19 @@ This document captures the requirements derived from functional spec section 9 (
 
 **User Story:** As a System Administrator, I want to pick a role center, see its programs, and grant per-program access rights, so that the user's permissions are precisely defined.
 
+The initial Role Center Program master maps `System Admin` to `Organization`, `BranchMaster`,
+`NationalityMaster`, `OrganizationHierarchy`, `DocumentNumbering`, `CourtMaster`, `EntityMaster`,
+`UserManagement`, `DraweeBankMaster`, `AssetMaster`, `DocumentMaster`, `CustomerOnboarding`,
+`IdentityVerification`, `ChallanRuleCreation`, and `LookupMaster`; `Origination` to
+`ApplicationProcessing` and `ChallanGeneration`; and `Operations` to `DemandRun`,
+`DemandGenerationOutput`, `DemandSpooling`, `ReceiptAppropriation`, `ReceiptProcessing`,
+`ReceiptAuthorization`, and `Receipts`.
+
 #### Acceptance Criteria
 
-1. WHEN a System Administrator opens the Role Center Name selector, THE User_Admin_UI SHALL present a list of all active Role Centers (for example, `System Admin`, `Origination`).
+1. WHEN a System Administrator opens the Role Center Name selector, THE User_Admin_UI SHALL present active Role Centers from the Role Center master table (for example, `System Admin`, `Origination`).
 2. IF a System Administrator attempts to save the Access tab without selecting a Role Center Name, THEN THE User_Service SHALL reject the request with a validation error identifying the Role Center Name as required and SHALL NOT persist the access assignment.
-3. WHEN a System Administrator selects a Role Center Name, THE User_Admin_UI SHALL display in the access rights grid the Programs attached to that Role Center.
+3. WHEN a System Administrator selects a Role Center Name, THE User_Admin_UI SHALL display only active Programs mapped to that Role Center in the Role Center Program master.
 4. WHEN the User_Service forms a Role Code for a Program under a selected Role Center, THE User_Service SHALL concatenate the Role Center Name with the Program Name to produce the Role Code (for example, `SSCMP` for System Admin → Company Master, `OOASM` for Origination → Asset Master, `OOETM` for Origination → Entity Master).
 5. THE User_Admin_UI SHALL present the access rights grid with the columns Role Code, Program Description, Add, Modify, Query, Delete, and Select All.
 6. WHEN a System Administrator sets any combination of the Add, Modify, Query, and Delete flags for a Program row, THE User_Service SHALL persist exactly the selected combination of access rights for that Role Code and Program.
@@ -192,9 +200,9 @@ This document captures the requirements derived from functional spec section 9 (
 
 1. WHEN a System Administrator opens the branch selector on the Access tab, THE User_Admin_UI SHALL present a hierarchical Location Tree of Locations, states or regions, and branches (for example, MAHARASHTRA → MUMBAI → HEAD OFFICE, FORT BRANCH).
 2. WHEN a System Administrator selects one or more branches in the Location Tree, THE User_Service SHALL associate each selected branch with the record so that the user's branch associations are retrievable.
-3. THE User_Admin_UI SHALL present an `ALL` option in both the Branch selector and the Role Center Name selector.
+3. THE User_Admin_UI SHALL present an `ALL` option in the Branch selector only.
 4. WHEN a System Administrator selects the `ALL` option in the Branch selector, THE User_Service SHALL apply the access assignment to all branches available to the record.
-5. WHEN a System Administrator selects the `ALL` option in the Role Center Name selector, THE User_Service SHALL apply the access assignment across all Role Centers available to the record.
+5. THE User_Admin_UI SHALL NOT present an `ALL` option in the Role Center Name selector.
 6. THE User_Service SHALL require at least one branch association (including the `ALL` selection) for a user record before the access assignment is persisted.
    - **Assumption:** At least one branch association is required to persist access; the spec implies branch association but does not state an explicit blank-selection message. Flagged for confirmation.
 

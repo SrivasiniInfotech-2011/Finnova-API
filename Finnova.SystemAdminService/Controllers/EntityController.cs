@@ -28,7 +28,7 @@ public class EntityController : ControllerBase
 
     /// <summary>Paged, filtered entity list with optional Entity Type filter (R3).</summary>
     [HttpGet]
-    [Authorize(Policy = ProgramAccessPolicyNames.EntityQuery)]
+    [Authorize(Policy = ProgramAccessPolicyNames.EntityMenu)]
     public async Task<ActionResult<PaginatedResponse<EntityResponse>>> GetPaged(
         [FromQuery] string? search,
         [FromQuery] EntityType? entityType,
@@ -38,7 +38,7 @@ public class EntityController : ControllerBase
 
     /// <summary>Single entity read (R3.12). 404 when missing.</summary>
     [HttpGet("{id:guid}")]
-    [Authorize(Policy = ProgramAccessPolicyNames.EntityQuery)]
+    [Authorize(Policy = ProgramAccessPolicyNames.EntityMenu)]
     [ProducesResponseType(typeof(EntityResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<EntityResponse>> GetById(Guid id)
@@ -46,7 +46,7 @@ public class EntityController : ControllerBase
 
     /// <summary>Create an entity (R1, R2). 409 on duplicate code within the type.</summary>
     [HttpPost]
-    [Authorize(Policy = ProgramAccessPolicyNames.EntityAdd)]
+    [Authorize(Policy = ProgramAccessPolicyNames.EntityMenu)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<ActionResult<EntityResponse>> Create([FromBody] CreateEntityRequest r)
@@ -59,7 +59,7 @@ public class EntityController : ControllerBase
 
     /// <summary>Update an entity's editable fields (R4). 404 when missing.</summary>
     [HttpPut("{id:guid}")]
-    [Authorize(Policy = ProgramAccessPolicyNames.EntityModify)]
+    [Authorize(Policy = ProgramAccessPolicyNames.EntityMenu)]
     [ProducesResponseType(typeof(EntityResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -70,7 +70,7 @@ public class EntityController : ControllerBase
 
     /// <summary>Reactivate an entity (R6.2). 404 when missing.</summary>
     [HttpPost("{id:guid}/activate")]
-    [Authorize(Policy = ProgramAccessPolicyNames.EntityModify)]
+    [Authorize(Policy = ProgramAccessPolicyNames.EntityMenu)]
     [ProducesResponseType(typeof(EntityResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<EntityResponse>> Activate(Guid id)
@@ -78,7 +78,7 @@ public class EntityController : ControllerBase
 
     /// <summary>Deactivate an entity (soft retire) (R6.1). 404 when missing.</summary>
     [HttpPost("{id:guid}/deactivate")]
-    [Authorize(Policy = ProgramAccessPolicyNames.EntityModify)]
+    [Authorize(Policy = ProgramAccessPolicyNames.EntityMenu)]
     [ProducesResponseType(typeof(EntityResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<EntityResponse>> Deactivate(Guid id)
@@ -86,7 +86,7 @@ public class EntityController : ControllerBase
 
     /// <summary>Audit trail for an entity, newest-first (R5.5). Missing id yields [] (R5.6).</summary>
     [HttpGet("{id:guid}/audit")]
-    [Authorize(Policy = ProgramAccessPolicyNames.EntityQuery)]
+    [Authorize(Policy = ProgramAccessPolicyNames.EntityMenu)]
     public async Task<ActionResult<List<EntityAuditEntryResponse>>> GetAuditTrail(Guid id)
         => Ok(await _mediator.Send(new GetEntityAuditTrailQuery(id)));
 
