@@ -1,219 +1,150 @@
-# Requirements Document
+# Debt Collector Diary & Remarks Entry
 
 ## Introduction
 
-The **Debt Collector Diary & Remarks Entry** feature gives authorized Finnova users a single workflow for recording, sending, receiving, querying, assigning, and following up debt-collection diary remarks. A diary entry records the operational context of a collection interaction. A remark can be general or confidential, can be linked to a loan account and an optional cheque, and can be routed to another user through an outbox/inbox workflow.
+This specification defines the backend and frontend work for the India-only **Debt Collector Diary & Remarks Entry** feature. An authorized collections user records a diary against a loan account, optionally relates an existing receipt cheque, views server-supplied ODI and SOA information, and sends general or confidential remarks to another eligible user. The same remark is presented through sender outbox, recipient inbox, scoped query, detail, assignment/follow-up, and append-only history views.
 
-The feature spans both repositories:
+The backend is in `e:\Finnova\Finnova-API` and is hosted in `Finnova.AccountsService`, because the existing `LoanAccount`, demand, receipt, user-access, and DNC code is already served there. The frontend is in `E:\Finnova\Finnova-UI\Finnova-UI` and uses React 18, TypeScript, MUI, the shared Axios instance, React hooks, `PermissionsContext`, and `useScreenPermissions`.
 
-- Backend: `e:\Finnova\Finnova-API`, primarily `Finnova.AccountsService`, with shared entities, contracts, repository, service, gateway, and tests.
-- Frontend: `E:\Finnova\Finnova-UI\Finnova-UI`, using React 18, TypeScript, MUI, the shared Axios client, and the existing service/mock/real/toggle pattern.
+No inspectable screenshots were available in the supplied material. The API field and lifecycle contract below is therefore an explicit proposed baseline. The exact screen labels, field order, icons, grid columns, and visual states remain an open confirmation item. No implementation task may be applied until the decision gate in `tasks.md` is accepted.
 
-The ticket brief refers to screens and screenshots, but no inspectable screenshot files or field-level screenshot inventory was available to this author. The requirements below therefore capture the supplied domain scope and identify visual or lifecycle questions as assumptions or open decisions rather than inventing behavior.
+All user-facing values, lookup values, messages, mock values, and contract names are English. The feature has no bilingual fields, Arabic/non-English data, RTL handling, translation layer, or non-India branch/date rules.
 
-The implementation is India-only. All stored and displayed labels, lookup values, messages, and sample data are English. No bilingual fields, RTL support, or non-English seed data are in scope.
+## Dependencies and assumptions
 
-## Dependencies and Assumptions
+### Existing dependencies
 
-### Dependencies
+- JWT authentication supplies a `ClaimTypes.NameIdentifier` or `sub` claim and role claims. The controller must not accept the actor, branch scope, number, or audit actor from the body.
+- `Finnova.Repository.Context.FinnovaDbContext` is the EF context. It is not at `Finnova.Repository/FinnovaDbContext.cs`.
+- Existing pagination is `Finnova.Models.Contracts.Common.PaginatedResponse<T>` with `Data`, `Total`, `Page`, `PageSize`, and `TotalPages`.
+- Existing authorization uses role assertions and `permission` claims in `Finnova.AccountsService/Program.cs`; there is no existing `AccessScope`, `User.GetRequiredUserId()`, `User.GetAccessScope()`, or `PaginatedResult<T>` helper.
+- `LoanAccount`, `ReceiptChequeDetail`, `Demand`/billing records, `UserAccount`, `Location`, `UserBranchAssociation`, `UserAccessAssignment`, and `INumberingSchemeRepository` are existing candidates for the adapters described here.
+- Existing DNC issuance accepts `IssueNumberRequest(string DocumentType, NumberScope Scope, Guid? ScopeId)` and supports `Global`, `Company`, and `Branch` scopes. It opens its own serializable transaction; this feature does not falsely claim that the DNC sequence update and diary insert share one transaction.
+- Existing frontend permission records are resolved by `useScreenPermissions(programName)` and absent program names fail closed.
 
-1. Existing authentication supplies a JWT subject, role claims, and the current user's branch/line-of-business access. The feature must use the existing policy and access-assignment mechanisms rather than introduce a second identity system.
-2. `LoanAccount` is the currently available account aggregate and already links to application, customer, line of business, branch, product, and scheme. `Account` remains a separate generic aggregate unless the open decision below resolves otherwise.
-3. `ReceiptChequeDetail` is the existing cheque/instrument pattern. It may be reused only after confirming that its lifecycle and ownership match collection instruments.
-4. Existing Customer, User, Branch/Location, LineOfBusiness, Application, LoanAccount, Receipt, Document Number Control, and audit infrastructure are available to the implementation.
-5. The existing `Finnova.AccountsService` host is the proposed owner because loan accounts, demand, receipts, and transaction-related data are already served there. This host choice is an assumption pending architecture approval.
-6. The API gateway remains the only browser origin. The frontend continues to use the shared Axios base URL and a gateway alias for the accounts host.
-7. Existing pagination, validation behavior, exception middleware, row-version/concurrency conventions, screen-permission catalog, and lookup endpoints are reused where compatible.
+### Explicit proposed baseline decisions
 
-### Assumptions to confirm
+These are visible decisions, not silent inventions. The product owner must accept or replace them before the implementation tasks are applied. If a decision changes, revise the affected contract and all dependent tasks together.
 
-A1. The authoritative account link is `LoanAccount.Id` and `LoanAccount.AccountNumber`, not the generic `Account` entity. The API will expose both the stable identifier and display number.
+| ID | Baseline used by the executable task plan | Open confirmation required before coding |
+| --- | --- | --- |
+| D1 | `LoanAccount` is authoritative. `DebtCollectorDiary.AccountId` is an FK to `LoanAccount.Id`; generic `Account` is not used. | Confirm account aggregate and display fields. |
+| D2 | Cheque links use existing `ReceiptChequeDetail` and are accepted only when the selected cheque belongs to the selected loan account through the receipt/account relationship. | Confirm receipt cheque is the collection instrument; otherwise replace the adapter and FK before task 3. |
+| D3 | ODI is read-only and comes from the existing demand/billing source. The adapter returns amount, source reference, and UTC as-of time. A missing source is a prerequisite failure for create. | Confirm exact demand/billing row and as-of rule. No client ODI amount is accepted. |
+| D4 | SOA is read-only. `ISoaLinkProvider` returns a server-approved route/reference; no arbitrary URL is accepted or stored. If no provider is configured, create is blocked. | Confirm statement route/provider and whether a reference is stored. |
+| D5 | DNC document types are `DebtCollectorDiary` and `DebtCollectorRemark`, each configured at `NumberScope.Branch` with `BranchId` as scope ID. The number is allocated on diary create and remark submit, never on drafts. Sequence gaps are allowed when DNC commits before a later owner insert fails. | Confirm document types, configured formats, branch scope, reset rule, and gap policy in DNC master data. |
+| D6 | Diary creation is atomic from the API perspective: it either returns a persisted open diary or returns an error. It has no draft state. Remark states are `Draft -> Delivered -> Read -> Closed`; submission allocates the reference number and creates the delivered inbox/outbox record in one owner transaction. | Confirm draft need and whether delivery/read/close are required. No `Submitted`, `Acknowledged`, `Cancelled`, or `Deleted` state is included in the baseline. |
+| D7 | Each remark has exactly one recipient and at most one assignee. The recipient is the inbox owner; the assignee defaults to the recipient and can be changed by an authorized modifier. | Confirm multiple recipients, groups, CC, and reassignment rules. |
+| D8 | General visibility requires normal branch/LOB/account scope. Confidential visibility requires that scope plus `BranchManager`, `Operations`, or `SystemAdmin`; sender and recipient do not bypass this rule. | Confirm confidential role inheritance. The API applies the same rule to list, detail, history, and query. |
+| D9 | Follow-up date is optional, is an India business date, cannot be before the current `Asia/Kolkata` date, and has a 1,000-character optional note. A past date is rejected. No reminder worker or overdue state is added. | Confirm timezone/business-calendar and reminder needs. |
+| D10 | History is append-only, newest first, page size 1–100, retained with the owner records, and cannot be exported by this feature. History contains action/status/actor/time and safe IDs, never remark text or sensitive source payloads. | Confirm retention/export requirements. |
+| D11 | `ClientRequestId` is required for diary create and remark submit, is 1–100 characters, and is stored with actor, operation, SHA-256 payload hash, owner ID, and response JSON for 90 days. Same actor/operation/key plus same hash returns the original response; a different hash returns conflict. | Confirm retention and whether clients can omit the key. The baseline does not permit omission. |
+| D12 | Backend routes are under `/api/debt-collector-diary`; the UI gateway alias is `/api/ua/api/debt-collector-diary/**`; host is `Finnova.AccountsService`. | Confirm route and host ownership. |
+| D13 | UI permission keys are `DebtCollectorDiary` (create/modify/query) and `DebtCollectorRemarks` (create/modify/query). The API still enforces role policy and scope. A missing UI catalog row hides the route/actions. | Seed/confirm these exact `ProgramAccessCatalog.ProgramName` values before enabling navigation. |
 
-A2. Diary number and remark reference number are generated by Document Number Control. Proposed document types are `DebtCollectorDiary` and `DebtCollectorRemark`; the format, scope, reset rule, and whether a number is allocated on draft or submit are open decisions.
+### Open screenshot and product questions
 
-A3. A diary is created as a saved operational record, and each submitted remark belongs to one diary. A diary can have multiple remarks and a remark cannot be moved to another diary after submission.
-
-A4. A remark has one sender and one primary recipient. Multiple recipients, copy recipients, group delivery, and broadcast are open decisions. The model should not silently imply support for them.
-
-A5. `General` remarks are visible to users who pass account/branch/LOB access rules. `Confidential` remarks are visible only to the sender, assigned recipient, explicitly authorized confidential-role users, and auditors with a documented access grant. The exact role/claim names and whether managers inherit confidential access are open decisions.
-
-A6. Outbox means remarks sent by the current user; inbox means remarks addressed to or assigned to the current user. Delivery is an in-database state transition, not email or a background message broker, unless a later decision adds notifications.
-
-A7. A remark is editable only while it is a local draft. Submitted, delivered, acknowledged, and closed remarks are immutable except for assignment, follow-up, acknowledgement, and closure metadata. Delete and cancellation behavior is an open decision.
-
-A8. Assignment and follow-up are separate concepts. Assignment identifies the current responsible user; follow-up stores a due date and optional note. Reassignment, reminders, overdue states, completion, and cancellation need product confirmation before implementation.
-
-A9. ODI data is read from an existing demand/billing source when one can be identified by account and date. The current repository has ODI totals on demand records but no standalone ODI aggregate. The authoritative source, point-in-time semantics, and whether users may override the displayed amount are open decisions.
-
-A10. SOA is a link to an existing or future statement-of-account capability. The route, identifier, generation timing, and permission required to open it are open decisions. The feature must not create a duplicate SOA ledger or fabricate a URL.
-
-A11. The existing `ReceiptChequeDetail` can be linked only if the cheque is an existing receipt instrument. If collection cheques are a different business object, a new `DebtCollectionCheque` aggregate is required. The ticket does not resolve this.
-
-A12. Branch and user selectors show only records available to the current user. A user may select a branch only when the existing branch/LOB access assignment allows it, and may select a recipient only when the recipient is active and eligible for that branch/LOB. Exact eligibility rules remain open.
-
-A13. Dates are stored in UTC and displayed in India Standard Time (`Asia/Kolkata`) using existing frontend date conventions. The business date used for diary numbering and follow-up validation must be confirmed.
-
-A14. No inspectable screenshots were available. Labels, exact field order, tabs, button captions, default values, grid columns, and responsive layout are therefore open UI decisions. The implementation must not infer these from names alone.
-
-A15. History is append-only and includes diary creation, remark submission, delivery, read/acknowledge, assignment, reassignment if approved, follow-up changes, and closure. Retention, pagination, ordering, and whether users can see all history or only permitted history need confirmation.
-
-A16. The feature does not introduce a new authorization model, external notification provider, file attachment store, or non-English localization layer.
+- Confirm exact screen names, labels, field order, tabs, button captions, required markers, grid columns, and detail layout from the ticket screenshots.
+- Confirm whether diary entry and remark entry are one screen or two linked screens. The API remains independent of that presentation choice.
+- Confirm whether the SOA action opens a same-origin route or downloads a resource. The provider contract forbids arbitrary client URLs until then.
+- Confirm final DNC scheme records before database migration.
 
 ## Glossary
 
 | Term | Meaning |
 | --- | --- |
-| Diary | A debt-collection activity record with an automatic diary number, account context, branch/user context, and one or more remarks. |
-| Remark | English text describing an operational observation, instruction, or follow-up, optionally linked to a diary, account, and cheque. |
-| Outbox | The current user's submitted remarks and their delivery/processing status. |
-| Inbox | Remarks addressed or assigned to the current user and visible under the user's access scope. |
-| Query | A filtered, paginated search of permitted diary and remark records, including history where allowed. |
-| General | A visibility classification for remarks that can be read by users who pass normal account/branch/LOB access checks. |
-| Confidential | A visibility classification requiring an additional confidential-data permission in addition to normal scope access. |
-| Assignment | The current user responsible for acting on a diary or remark. |
-| Follow-up | A due date and optional note recording the next collection action. |
-| ODI | Overdue interest or other overdue-demand information exposed by an authoritative demand/billing source. |
-| SOA | Statement of Account reference or link. The feature does not define a new SOA calculation. |
-| DC | Debt collector. This term covers the diary/remarks workflow, not a new user type unless confirmed. |
-| DNC | Document Number Control, the existing service for allocating formatted document numbers. |
-| Scope access | The user's permitted branch and line-of-business visibility, enforced on the server. |
-| Diary/reference number | A human-readable number issued by DNC. The format is not fixed by this specification. |
+| Diary | A numbered open record of a debt-collection activity and its account context. |
+| Remark | English operational text attached to a diary and routed to one eligible user. |
+| Outbox | Remarks sent by the authenticated user, including drafts owned by that user. |
+| Inbox | Delivered or later-state remarks for which the authenticated user is the recipient or current assignee. |
+| General | Visibility permitted by normal branch, line-of-business, and account scope. |
+| Confidential | General visibility plus the approved confidential role policy. |
+| ODI | The read-only overdue-demand value supplied by the approved demand/billing adapter. |
+| SOA | Statement of Account capability reference supplied by the approved provider. |
+| DNC | Document Number Control, the existing numbering-scheme service. |
+| Scope | Server-side branch, line-of-business, account, and role visibility; it is never a client-provided object. |
+| History | Append-only lifecycle events for a diary or remark. |
 
-## Requirements
+## EARS requirements
 
-### Requirement 1: Create a diary
+### R1. Diary creation and prerequisites
 
-**User story:** As an authorized debt-collection user, I want to create a diary with account and collection context so that the activity is recorded consistently.
+1. **When** an authenticated user with `DebtCollectorDiaryCreate` opens the entry screen, **the system shall** provide active branch, eligible collector, loan-account, and approved source prerequisites through `GET /api/debt-collector-diary/prerequisites`.
+2. **When** a user selects a branch, **the UI shall** constrain collector and account options to the server response for that branch; **the API shall** repeat the same scope checks.
+3. **When** a valid create request contains `DiaryDate`, `BranchId`, `CollectorUserId`, `AccountId`, `ClientRequestId`, and the approved optional cheque ID, **the API shall** create one open diary, issue a DNC diary number, append a `Created` history row, and return the complete detail response.
+4. **If** a required branch, collector, loan account, DNC scheme, ODI source, or SOA provider is inactive, missing, or outside scope, **the API shall** return a typed prerequisite/authorization error and shall not persist the diary.
+5. **If** the same actor repeats the same create operation with the same `ClientRequestId` and payload hash, **the API shall** return the stored original response; **if** the hash differs, it shall return a conflict.
 
-#### Acceptance criteria
+### R2. Diary field contract
 
-1. WHEN an authorized user opens the diary-entry screen, THE frontend SHALL provide the fields confirmed for the ticket, including diary date, branch, user/collector, account, account details, cheque details when applicable, ODI information, SOA reference/link, assignment, follow-up, and remarks.
-2. WHEN the user submits a valid diary, THE backend SHALL validate the request against the authenticated user's permissions and SHALL persist one diary with a server-generated identifier and automatic diary number.
-3. WHEN a diary is created, THE backend SHALL record the creator, created timestamp, branch, line of business where applicable, account link, current status, and a non-sensitive audit event.
-4. WHEN a diary request omits a field marked required by the approved field matrix, THE backend SHALL reject it with a field-level validation response and SHALL not create a partial diary.
-5. IF the selected branch, collector, account, cheque, ODI source, or SOA reference is outside the user's permitted scope or is inactive, THEN THE backend SHALL reject the request with an authorization or validation error and SHALL not disclose unauthorized record details.
-6. WHEN the request is retried with the same approved idempotency key, THE backend SHALL return the original diary result rather than create a duplicate. The idempotency-key requirement and retention period are open decisions and must be confirmed before implementation.
+1. **The system shall** accept `DiaryDate` as an India business date, `BranchId` and `CollectorUserId` as active IDs, `AccountId` as an active `LoanAccount.Id`, and an optional `ChequeId`.
+2. **The API shall** derive creator, branch access, account number, customer display, line of business, ODI amount/source/as-of, and SOA reference/route from server-side sources. It shall ignore no client field silently: unsupported client fields fail validation.
+3. **The UI shall** display account number, customer name, branch, product/scheme, account status, cheque display when selected, ODI amount/source/as-of, and SOA action when the provider makes them available.
 
-### Requirement 2: Automatic diary and remark numbering
+### R3. Numbering
 
-1. WHEN a diary or submitted remark requires a number, THE backend SHALL request the number from the existing DNC service using the approved document type and scope.
-2. THE backend SHALL persist the issued number atomically with the diary or remark state that owns it.
-3. IF DNC cannot issue a number, THEN THE backend SHALL return a safe error, SHALL not expose sequence internals, and SHALL not persist an incomplete numbered record.
-4. THE system SHALL prevent duplicate diary numbers and duplicate remark reference numbers under concurrent requests.
-5. The document types, number format, scope, reset rule, gap policy, and allocation point SHALL be recorded as confirmed configuration before code is implemented; this requirement deliberately does not invent those values.
+1. **When** a diary is created or a non-draft remark is submitted, **the API shall** call the DNC adapter with `DebtCollectorDiary` or `DebtCollectorRemark`, `NumberScope.Branch`, and the validated branch ID.
+2. **The system shall** enforce unique diary and remark numbers and shall not expose sequence values or DNC internals.
+3. **If** DNC has committed a number and owner persistence subsequently fails, **the API shall** return a safe error, leave no partial owner record, and permit the configured sequence gap; the idempotency record shall be marked failed for support diagnosis without storing remark text.
 
-### Requirement 3: Diary prerequisites and selections
+### R4. Draft and submit lifecycle
 
-1. WHEN the screen loads, THE frontend SHALL load branch, eligible user/collector, account, and other approved lookup values through existing service endpoints or feature-specific read endpoints.
-2. WHEN a branch is selected, THE frontend SHALL constrain collectors, accounts, and related selectors to that branch and the current user's permitted line-of-business scope.
-3. THE backend SHALL repeat all selector filtering and authorization checks; frontend filtering SHALL never be the only access control.
-4. IF a required prerequisite such as an active branch, eligible collector, account, or approved DNC scheme is unavailable, THEN THE API SHALL return a typed prerequisite error and THE frontend SHALL explain what must be configured without revealing internal details.
-5. THE system SHALL use one English display value for each lookup and SHALL not add language-suffixed or RTL fields.
+1. **When** a user saves a valid remark draft, **the API shall** persist text, visibility, diary/account context, recipient, optional assignee, follow-up fields, and `Draft` status without allocating a reference number or delivering it.
+2. **When** a user submits a draft or directly submits a valid remark, **the API shall** allocate one reference number and transition the remark to `Delivered`, append `RemarkSubmitted` and `Delivered` history, and make it available in the sender outbox and recipient inbox.
+3. **When** a delivered remark is read, **the API shall** transition it once to `Read` and append one `Read` event. Repeating the operation is idempotent.
+4. **When** a read remark is closed by an authorized modifier, **the API shall** transition it to `Closed` and append one `Closed` event.
+5. **If** a request attempts any other transition, deletion, or cancellation, **the API shall** return `ERR-DC-REMARK-TRANSITION` and shall not mutate the row.
 
-### Requirement 4: Account and cheque information
+### R5. Remark content and visibility
 
-1. WHEN an authorized user selects an account, THE backend SHALL resolve the authoritative account record and SHALL return only fields permitted by the user's scope.
-2. THE account view SHALL support the approved account information required by the ticket, including account number, customer/display name, branch, product/scheme where available, status, and other confirmed account fields.
-3. WHEN the diary includes a cheque, THE backend SHALL validate the cheque against the confirmed cheque source and SHALL persist a stable link plus permitted display snapshots.
-4. IF the cheque is not found, is already invalid for the requested operation, or belongs to an unauthorized account, THEN THE backend SHALL reject the request without leaking whether another user's cheque exists.
-5. The implementation SHALL not assume that a receipt cheque is a debt-collection cheque. The source aggregate must be confirmed before choosing reuse or a new instrument entity.
+1. **When** a remark is created or edited as a draft, **the API shall** trim text and require 1–4,000 characters, one recipient, the approved visibility enum, and a valid row version for edits.
+2. **If** the text is blank, over 4,000 characters, the recipient is inactive/out of scope, or a follow-up note exceeds 1,000 characters, **the API shall** return the existing validation `ProblemDetails` shape with field names.
+3. **When** visibility is `General`, **the API shall** return text only after normal branch/LOB/account scope passes.
+4. **When** visibility is `Confidential`, **the API shall** return text, linked source details, and history only when normal scope passes and the actor has an approved confidential role.
+5. **The system shall** never write remark text, cheque number, ODI payload, or SOA payload to logs, exception details, URLs, or mock fixtures containing real personal data.
 
-### Requirement 5: ODI and SOA information
+### R6. Outbox and inbox
 
-1. WHEN an account is selected, THE backend SHALL retrieve ODI information from the confirmed authoritative demand/billing source using a read-only operation.
-2. THE API SHALL identify the ODI as a source value with an as-of timestamp or source reference when the source provides one.
-3. THE diary form SHALL display the approved ODI fields and SHALL distinguish unavailable, zero, and not-yet-loaded values.
-4. THE system SHALL not allow a user to alter a source ODI amount unless a separate override rule, permission, audit requirement, and field is approved.
-5. WHEN an authorized user requests the SOA action, THE system SHALL navigate to or request the confirmed SOA capability without calculating a second statement of account.
-6. IF ODI or SOA data is unavailable, THEN THE diary may be saved only if the approved field matrix marks the data optional; otherwise the API SHALL return a prerequisite error. The optionality is an open decision.
+1. **When** the sender calls `GET /outbox`, **the API shall** return only remarks whose sender is the actor, with page, page size, deterministic `CreatedAtUtc DESC, Id DESC` ordering, and approved filters.
+2. **When** the recipient or assignee calls `GET /inbox`, **the API shall** return only delivered/read/closed remarks where the actor is recipient or current assignee and scope/visibility passes.
+3. **The API shall** return `PaginatedResponse<T>` with `Data`, `Total`, `Page`, `PageSize`, and `TotalPages` for both lists.
+4. **If** a filter names an inaccessible branch, account, sender, recipient, or confidential row, **the API shall** return no matching row rather than disclose existence.
 
-### Requirement 6: Submit a general or confidential remark
+### R7. Query, detail, and history
 
-1. WHEN an authorized user enters a remark, THE frontend SHALL require the approved diary/account context, visibility classification, recipient or assignment fields, text, and follow-up fields according to the confirmed field matrix.
-2. WHEN a valid remark is submitted, THE backend SHALL trim and validate the text, persist the visibility classification, issue a reference number, and attach the remark to the diary and account when supplied.
-3. THE backend SHALL reject blank remarks, remarks over the approved maximum length, invalid dates, invalid recipient assignments, and unknown visibility values.
-4. WHEN visibility is `General`, THE remark SHALL be readable only within normal branch/LOB/account scope.
-5. WHEN visibility is `Confidential`, THE remark SHALL require both normal scope access and the approved confidential permission. The backend SHALL enforce this on every read, list, query, export, and history operation.
-6. THE system SHALL store and display English text only and SHALL not introduce translation or RTL handling.
-7. WHEN a remark is submitted, THE system SHALL append an immutable history event containing actor, timestamp, action, and safe reference identifiers, but SHALL not place confidential remark text in logs.
+1. **When** an authorized user queries remarks, **the API shall** apply all supplied filters together with server-side branch/LOB/account and visibility predicates.
+2. **The query shall** support diary number, remark reference, account ID/number, branch, sender, recipient, assignee, visibility, status, created/submitted date ranges, and cheque ID where the actor is permitted.
+3. **When** a permitted detail is requested, **the API shall** return field-for-field `RemarkDetailResponse`, including `SubmittedAtUtc`, `ReadAtUtc`, `ClosedAtUtc`, row version, and redacted or available source summaries.
+4. **When** history is requested, **the API shall** return newest-first append-only events using `PaginatedResponse<HistoryItemResponse>` and shall enforce the same confidentiality predicate before selecting each event.
 
-### Requirement 7: Remarks outbox
+### R8. Assignment and follow-up
 
-1. WHEN the current user opens the outbox, THE API SHALL return the user's permitted submitted remarks with reference number, diary number, account display, recipient/assignment, visibility, state, created/submitted time, follow-up date, and safe error information.
-2. THE outbox SHALL support pagination, deterministic sorting, and filters confirmed for the ticket, including date range, status, visibility, branch, account, and recipient where authorized.
-3. WHEN a remark is saved as a draft, THE outbox SHALL identify it as a draft and SHALL not deliver it. Whether drafts are in the same outbox or a separate draft view is an open UI decision.
-4. WHEN a remark is submitted, THE system SHALL transition it once to the approved submitted/delivered state and SHALL not create duplicate deliveries on retry.
-5. IF delivery fails, THEN THE API SHALL expose a safe state and retry/reprocess behavior only if that behavior is approved; it SHALL not claim delivery succeeded.
-6. THE outbox SHALL exclude remarks the current user is not permitted to see, including another user's confidential remarks.
+1. **When** an authorized modifier assigns a remark, **the API shall** validate the active target against the diary branch/LOB, update `AssignedUserId`, and append `Assigned` history in the same owner transaction.
+2. **When** a follow-up is set or changed, **the API shall** validate the India date and note length, update the remark, and append `FollowUpChanged` history in the same owner transaction.
+3. **If** the supplied row version is stale, **the API shall** return `ERR-DC-CONCURRENCY` with HTTP 409 and shall not write a partial assignment/follow-up.
 
-### Requirement 8: Remarks inbox
+### R9. Authorization and security
 
-1. WHEN the current user opens the inbox, THE API SHALL return remarks addressed or assigned to that user that pass scope and visibility checks.
-2. THE inbox SHALL expose the approved reference, diary, account, sender, visibility, state, assignment, follow-up, and timestamps.
-3. WHEN the user opens an inbox remark, THE backend SHALL enforce authorization before returning its text, linked account details, cheque details, ODI, SOA, or history.
-4. WHEN the user acknowledges or marks a remark read, THE backend SHALL record actor and timestamp idempotently.
-5. If acknowledgement is not part of the approved lifecycle, the implementation SHALL omit the action rather than inventing a state. This is an open decision.
-6. THE inbox SHALL support deterministic pagination and filters without allowing a client-supplied filter to widen the user's scope.
+1. **The API shall** require named policy authorization for create, draft/submit, query, modify, and read operations. The controller shall apply `DebtCollectorRemarkConfidentialRead` to confidential detail/query endpoints, and the handler shall recheck the role because policy checks cannot express row visibility.
+2. **The API shall** use claims to identify the actor and repository predicates to enforce branch/LOB access on prerequisites, create, list, detail, history, count, and mutation operations.
+3. **The UI shall** use `useScreenPermissions('DebtCollectorDiary')` and `useScreenPermissions('DebtCollectorRemarks')` to hide routes and actions when the catalog does not grant them; this is in addition to API authorization.
+4. **If** authentication or scope authorization fails, **the API shall** return the repository's normal 401/403/404 behavior without revealing inaccessible identifiers.
 
-### Requirement 9: Remarks query and history
+### R10. Error contract
 
-1. WHEN an authorized user submits a query, THE backend SHALL apply every supplied filter together with the user's branch/LOB/account and visibility scope.
-2. THE query SHALL support the approved filters, which may include diary/reference number, account number, customer, branch, collector, sender, recipient, visibility, status, created/submitted date range, follow-up date range, and cheque reference.
-3. THE API SHALL return a paginated result with total count or the repository's established pagination contract and SHALL use a stable sort when no sort is supplied.
-4. WHEN a user opens history, THE API SHALL return append-only events in the approved order and SHALL redact fields the user cannot view.
-5. THE backend SHALL not return confidential text, account details, or cheque details merely because a record matched a general search filter.
-6. History retention, page size limits, default ordering, export behavior, and immutable audit storage SHALL be confirmed before implementation.
+1. **When** a feature exception reaches `ExceptionHandlingMiddleware`, **the middleware shall** return RFC 7807 `ProblemDetails` with `status`, `title`, `detail`, `code`, `message`, and `correlationId`.
+2. **The backend shall** use these stable codes: `ERR-DC-VALIDATION` (400), `ERR-DC-PREREQUISITE` (422), `ERR-DC-NOT-FOUND` (404), `ERR-DC-FORBIDDEN` (403), `ERR-DC-NUMBERING` (503), `ERR-DC-IDEMPOTENCY` (409), `ERR-DC-TRANSITION` (409), and `ERR-DC-CONCURRENCY` (409).
+3. **The UI shall** preserve form text on these errors, use the shared Axios interceptor for toast display, and show field-level validation from the response when available.
 
-### Requirement 10: Assignment and follow-up
+### R11. Frontend experience
 
-1. WHEN a diary or remark is assigned, THE backend SHALL validate that the target user is active and eligible for the permitted branch/LOB scope.
-2. THE system SHALL record the current assignee, assigning actor, assignment timestamp, and an audit event.
-3. WHEN a follow-up date is supplied, THE backend SHALL validate it against the approved business-date rule and SHALL store the date and optional note.
-4. THE frontend SHALL display assignment and follow-up state consistently in diary, outbox, inbox, query, and detail views.
-5. Reassignment, multiple assignees, reminders, overdue status, completion, cancellation, and follow-up history SHALL be implemented only after the corresponding lifecycle decisions are confirmed.
+1. **When** `DebtCollectorDiary` query/add permission is granted, **the UI shall** expose diary entry and detail routes; **when** `DebtCollectorRemarks` query permission is granted, **the UI shall** expose outbox, inbox, query, and history/detail routes.
+2. **The UI shall** use the shared Axios instance, the interface/real/mock/toggle pattern, React hooks, MUI/DataGrid, and English-only deterministic mocks.
+3. **The UI shall** disable save/submit while prerequisites or a mutation are loading, preserve unsaved text on recoverable errors, and display returned diary/reference numbers.
+4. **The UI shall** not put confidential text in route parameters or browser logs.
 
-### Requirement 11: Validation and concurrency
+### R12. Testing and delivery constraint
 
-1. THE API SHALL validate GUIDs, required values, maximum lengths, enum values, date ranges, branch/user relationships, account/cheque relationships, and visibility permissions at the trust boundary.
-2. WHEN a request contains an invalid field, THE API SHALL use the existing validation error contract and SHALL identify the field without returning a stack trace.
-3. WHEN two users update assignment, follow-up, acknowledgement, or another mutable lifecycle field concurrently, THE backend SHALL use the existing row-version/concurrency pattern and SHALL return a conflict for a stale version.
-4. THE system SHALL use a transaction for changes that must be atomic, including number allocation plus owner record creation and a lifecycle change plus its audit event.
-5. The backend SHALL not trust client-provided creator, sender, branch scope, confidential permission, number, or audit actor values.
-
-### Requirement 12: Access control and data protection
-
-1. THE API SHALL require authentication for every diary, remark, account-linked, query, history, assignment, and follow-up endpoint.
-2. THE API SHALL use named policies for create, modify, query, inbox/outbox, confidential read, and administrative operations, reusing existing claims and screen-permission conventions where possible.
-3. THE backend SHALL enforce branch and line-of-business scope in repository queries and command handlers, including detail, lookup, history, and count queries.
-4. Confidential text and linked sensitive information SHALL be excluded from application logs, validation details, telemetry, and generic error messages.
-5. The system SHALL append audit events for create, submit, read/acknowledge where required, assignment, follow-up changes, access-denied attempts where the platform convention supports them, and lifecycle transitions.
-6. The frontend SHALL hide actions when screen permissions do not allow them, but hidden controls SHALL not replace server authorization.
-7. THE feature SHALL not add secrets, credentials, or personal data to source control, mock fixtures, or error messages.
-
-### Requirement 13: Frontend diary and remark experience
-
-1. WHEN the user has the approved screen permission, THE frontend SHALL provide diary-entry, outbox, inbox, query, and detail/history views required by the ticket.
-2. THE frontend SHALL use the existing shared Axios instance, service interface/real/mock/toggle structure, MUI controls, and existing notification behavior.
-3. THE diary form SHALL show loading, validation, save, submit, prerequisite, unauthorized, conflict, and server-error states using the established UI conventions.
-4. THE frontend SHALL prevent submission while required data is loading or a save is in progress and SHALL show the server-generated diary/reference number after success.
-5. THE frontend SHALL preserve unsaved form data when a recoverable request error occurs and SHALL not silently discard confidential text.
-6. Exact screen names, route names, labels, grid columns, tabs, and button text SHALL be taken from an approved field/screenshot matrix before implementation.
-
-### Requirement 14: API and gateway integration
-
-1. THE backend SHALL expose a coherent AccountsService API for diary creation, remark submission, outbox, inbox, query, detail, history, assignment, follow-up, and approved lifecycle operations.
-2. THE gateway SHALL add an explicit alias from the frontend's existing `/api/ua/api` composition to the selected backend host, following the existing YARP route and transform pattern.
-3. THE gateway SHALL not expose internal-only endpoints or bypass backend authorization.
-4. The API contract SHALL use English property names and existing response/error conventions.
-
-### Requirement 15: Testing and operational quality
-
-1. Backend tests SHALL cover pure validation, visibility, scope, status transitions, number ownership, assignment/follow-up rules, and confidential redaction with xUnit and FsCheck where pure properties are appropriate.
-2. Backend integration tests SHALL cover authenticated and unauthenticated requests, branch/LOB filtering, confidential access, diary creation, remark submit, inbox/outbox/query, concurrency, and gateway/host wiring using the established test infrastructure.
-3. Frontend tests SHALL cover service real/mock behavior and component/page rendering, form validation, submit success/failure, visibility states, permission gating, and inbox/outbox/query interactions using Vitest and React Testing Library.
-4. Tests SHALL use English-only values and SHALL not encode unconfirmed screenshot layout or lifecycle behavior as if it were approved.
-5. Builds and tests are implementation-time verification steps. This documents-only authoring step SHALL not run them.
-
-### Requirement 16: Explicit open decisions before implementation
-
-The product owner SHALL confirm the following before the implementation tasks are executed: authoritative account aggregate; cheque source; ODI source and editability; SOA integration; DNC document types/formats/scopes/allocation timing; draft and submit lifecycle; one versus multiple recipients; general/confidential roles; assignment and follow-up state machine; acknowledgement/read behavior; delete/cancel/edit policy; history retention/order/export; idempotency policy; exact field matrix and screenshots; route and screen names; and whether the feature is hosted in `Finnova.AccountsService` or another service.
+1. **Backend tests shall** cover state transitions, visibility monotonicity, date/text validation, DNC failure/gap behavior, idempotency, scope filtering, confidential redaction, concurrency, policy denial, and all endpoint flows.
+2. **Frontend tests shall** cover real/mock service contract, permission gating, prerequisites, form validation, draft/submit success and errors, outbox/inbox/query filters, detail/history, assignment, and follow-up.
+3. **This specification-authoring step shall** modify only the four files in the target directory and shall not run builds, tests, migrations, or database commands.

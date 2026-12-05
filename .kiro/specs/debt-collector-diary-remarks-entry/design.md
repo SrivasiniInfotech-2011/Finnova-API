@@ -1,404 +1,321 @@
-# Design Document
+# Debt Collector Diary & Remarks Entry
 
-## Overview
+## 1. Overview
 
-This design defines a documents-only implementation plan for Debt Collector Diary & Remarks Entry. It covers the backend API repository and the React frontend repository without changing either application in this authoring step.
-
-The proposed runtime shape is:
+The feature is one backend vertical slice in `Finnova.AccountsService` and one frontend feature family in `Finnova-UI`. The browser calls the shared Axios instance. The gateway rewrites `/api/ua/api/debt-collector-diary` to `/api/debt-collector-diary` on `accounts-cluster`. The AccountsService controller sends MediatR requests. Handlers use scope-aware repositories and source ports, then map to contracts.
 
 ```text
-Finnova-UI
-   | shared Axios, JWT
-   v
-Finnova.ApiGateway
-   | /api/ua/api/debt-collector-diary/** alias
-   v
-Finnova.AccountsService
-   | MediatR commands/queries, scope filters, authorization
-   +-- Finnova.Service
-   +-- Finnova.Repository
-   +-- Finnova.Models
-   |
-   +-- existing LoanAccount, Customer, Branch/Location, LOB, Receipt, Demand data
-   +-- existing DNC number issuance
+React pages and hooks
+  -> debtCollectorDiary.service.ts -> src/services/api.ts
+  -> /api/ua/api/debt-collector-diary/**
+  -> YARP accounts-cluster
+  -> DebtCollectorDiaryController
+  -> MediatR handlers and validators
+  -> repositories / source ports / DNC adapter
+  -> FinnovaDbContext and existing loan-account, receipt, demand, user-access data
 ```
 
-`Finnova.AccountsService` is the recommended host because the repository already places LoanAccount, demand, receipt, and account operations there. This is an assumption, not an authorization to create a new host. If architecture confirms another host, the controller, policy registration, DI, and gateway route tasks must be moved together.
+One `DebtCollectorRemark` row is the source of truth. Outbox, inbox, and query are filtered projections; there are no duplicate delivery rows. A submitted remark becomes `Delivered` in the same owner transaction, so the inbox is a database view rather than an external message broker. Drafts are not numbered or delivered. The explicit lifecycle and all baseline values are in requirements D1–D13.
 
-The feature uses one diary/remark model and exposes different projections of it:
+This design does not create application source files. `tasks.md` contains the implementation instructions and source blocks.
 
-- Diary entry: create and view the collection context.
-- Remarks outbox: submitted remarks sent by the current user.
-- Remarks inbox: remarks addressed or assigned to the current user.
-- Remarks query: authorized cross-record search.
-- Detail/history: one scope-checked view with append-only events.
-
-A submitted remark is not copied into separate outbox and inbox tables. The owner record is stored once, and outbox/inbox are filtered views. This avoids divergent text, delivery state, and history. The design does not add an email or message-broker delivery path.
-
-## Scope and unresolved product decisions
-
-The requirements document records all unresolved behavior as assumptions or open decisions. Implementation must stop at the task that depends on an unresolved decision. In particular, code must not silently choose:
-
-- `LoanAccount` versus generic `Account` as the authoritative account.
-- `ReceiptChequeDetail` versus a new debt-collection cheque aggregate.
-- ODI source and editability.
-- SOA route or generation behavior.
-- DNC document types and format.
-- Draft, submit, delivery, acknowledgement, reassignment, follow-up, completion, cancellation, and delete transitions.
-- Single versus multiple recipients.
-- Roles allowed to read confidential remarks.
-- Exact screenshot labels, field order, buttons, tabs, and routes.
-
-The task file gives a concrete shape with explicit `TODO-CONFIRM` markers where these decisions are required. Those markers are implementation blockers, not defaults.
-
-## Reused versus new
+## 2. Reused and new elements
 
 ### Reused backend elements
 
 | Existing element | Use |
 | --- | --- |
-| `LoanAccount` and its repository/query patterns | Account lookup and account link, subject to A1 confirmation. |
-| Customer, Branch/Location, LineOfBusiness, UserAccount and access-assignment entities | Scope-filtered selectors and display snapshots. |
-| `ReceiptChequeDetail` | Candidate cheque link only after A11 is confirmed. |
-| Demand/Billing records | Candidate read-only ODI source only after A9 is confirmed. |
-| DNC `NumberingScheme` and issue-number handler | Diary/reference number allocation after A2 is confirmed. |
-| `FinnovaDbContext` and EF configurations | New DbSets, mappings, indexes, and transaction support. |
-| MediatR, FluentValidation, repository DI, exception middleware | CQRS, validation, dependency injection, and error mapping. |
-| JWT policies, branch/LOB assignment records, and claims | Server-side authorization and scope filtering. |
-| Existing row-version and pagination contracts | Concurrency and list endpoints. |
-| API gateway YARP alias routes | Browser-to-AccountsService routing. |
+| `Finnova.Repository.Context.FinnovaDbContext` | DbSets, transaction boundary for owner writes, assembly-scanned configurations. |
+| `LoanAccount` and `ILoanAccountRepository` patterns | Authoritative account lookup and account/branch/LOB validation. |
+| `ReceiptChequeDetail` and receipt reference repositories | Cheque candidate adapter after the D2 check. |
+| Demand/billing repositories | ODI reader adapter after the D3 check. |
+| Numbering `INumberingSchemeRepository` and `NumberScope` | `DebtCollectorNumberIssuer`; DNC owns formatting and sequence. |
+| `UserAccount`, `Location`, `UserBranchAssociation`, `UserAccessAssignment` | Active selector data and server-side scope predicates. |
+| `PaginatedResponse<T>` | Every list/history response. |
+| MediatR, FluentValidation, repository DI, `AddFinnovaServices` assembly scan | CQRS and validation. |
+| `ExceptionHandlingMiddleware` | Add typed feature exceptions and stable ProblemDetails branches. |
+| JWT role claims and the existing policy style | Coarse endpoint authorization. Handler/repository checks enforce row scope. |
 
 ### New backend elements
 
-- Diary/remark entities, enums, EF configurations, and indexes.
-- Diary/remark request and response contracts.
-- Repository interfaces and scope-aware implementations.
-- Pure visibility, lifecycle, assignment, follow-up, and validation rules.
-- MediatR commands and queries for creation, submit, inbox, outbox, query, detail/history, assignment, follow-up, and only approved transitions.
-- AccountsService controller and named policies.
-- DNC adapter calls for the two approved document types.
-- Audit events that never store confidential text in logs.
-- Unit, property, integration, and authorization tests.
+- `DebtCollectorDiary`, `DebtCollectorRemark`, `DebtCollectorRemarkHistory`, and `DebtCollectorIdempotencyRecord` entities.
+- `DiaryStatus`, `RemarkStatus`, `RemarkVisibility`, and `DiaryHistoryAction` enums.
+- Contract records, query filters, source result records, and `DebtCollectorActor`.
+- Scope-aware repositories with no controller-facing `IQueryable`.
+- `IDebtCollectorNumberIssuer`, `IOdiReader`, `ISoaLinkProvider`, `IChequeReader`, and idempotency repository ports.
+- Rules, validators, handlers, mapper, typed exceptions, controller, policies, and gateway alias.
 
 ### Reused frontend elements
 
-- `src/services/api.ts` shared Axios instance and centralized error/toast behavior.
-- Existing model, service interface, real implementation, mock implementation, and toggle conventions.
-- MUI forms, `DataGrid`, dialogs, loading/error states, and date controls.
-- `useScreenPermissions`, `PermissionsContext`, and navigation permission patterns.
-- Existing lookup and account services where their response contracts are sufficient.
-- `App.tsx` route registration and `Layout.tsx` navigation.
-- Vitest and React Testing Library setup.
+- `src/services/api.ts`, which already attaches `finnova_token` and handles common 401/403/409/timeout toasts.
+- Existing interface/real/mock/toggle service structure.
+- MUI `TextField`, `Select`, `Autocomplete`, `DataGrid`, `Dialog`, loading and alert conventions.
+- `PermissionsContext` and `useScreenPermissions`.
+- Static `App.tsx` routes and `Layout.tsx` menu arrays.
+- Vitest and React Testing Library.
 
 ### New frontend elements
 
-- Debt collector diary/remark models and service family.
-- Diary entry form, outbox page, inbox page, query page, detail/history drawer or page, and approved dialogs.
-- Permission-gated routes and navigation items.
-- Mock data containing English-only, non-sensitive values.
-- Component and service tests.
+- `src/models/debtCollectorDiary.model.ts`.
+- Interface, real, mock, and toggle service modules.
+- Permission gate, diary entry page, outbox, inbox, query, detail/history page, and tests.
 
-## Requirements coverage map
+## 3. Requirements coverage map
 
-| Requirement | Design coverage |
+| Requirement | Implementation location |
 | --- | --- |
-| R1 Create diary | `CreateDiaryCommand`, `Diary` aggregate, scoped selectors, transaction, audit. |
-| R2 Numbering | `IDocumentNumberIssuer` adapter over DNC; owner-row uniqueness; confirmed DNC settings. |
-| R3 Prerequisites | `GetDiaryPrerequisitesQuery`, branch/user/account selectors, server-side scope checks. |
-| R4 Account/cheque | `AccountReference` projection; confirmed account aggregate adapter; confirmed cheque adapter. |
-| R5 ODI/SOA | `IOdiReader` and `ISoaLinkProvider` seams with explicit unavailable behavior; no duplicate ledger. |
-| R6 Remark submission | `SubmitRemarkCommand`, visibility enum, immutable text after submit, audit. |
-| R7 Outbox | `GetRemarksOutboxQuery`, owner/sender filter, deterministic pagination. |
-| R8 Inbox | `GetRemarksInboxQuery`, recipient/assignee filter, permission and scope enforcement. |
-| R9 Query/history | `SearchDiaryRemarksQuery`, `GetDiaryHistoryQuery`, safe projections, append-only events. |
-| R10 Assignment/follow-up | `AssignRemarkCommand`, `SetFollowUpCommand`, concurrency and audit. |
-| R11 Validation/concurrency | FluentValidation, pure rules, row version, transaction boundaries. |
-| R12 Security | named policies, repository scope predicates, confidential authorization, redaction. |
-| R13 Frontend | service family, MUI pages/forms, permission gating, explicit screenshot matrix blocker. |
-| R14 API/gateway | AccountsService controller and `/api/ua/api/debt-collector-diary` alias. |
-| R15 Tests | unit/property/integration and Vitest/RTL task sections. |
-| R16 Open decisions | `TODO-CONFIRM` gates and decision register task. |
+| R1/R2 diary and fields | `CreateDiaryCommand`, `GetDiaryPrerequisitesQuery`, source adapters, diary entity/config, entry page. |
+| R3 DNC | `DebtCollectorNumberIssuer`, DNC document constants, unique indexes, numbering exception branch, tests for gap/failure. |
+| R4 lifecycle | `RemarkStatus`, draft/submit/read/close commands, transition rule, history rows, lifecycle tests. |
+| R5 visibility/content | `RemarkVisibility`, `DebtCollectorVisibilityRules`, repository predicate, confidential policy, field validators, redaction tests. |
+| R6 outbox/inbox | `GetOutboxQuery`, `GetInboxQuery`, sender/recipient/assignee predicates, paginated UI grids. |
+| R7 query/detail/history | `SearchQuery`, detail/history handlers, `PaginatedResponse<T>`, stable sort and scope tests. |
+| R8 assignment/follow-up | mutation handlers, row-version check, history, UI dialogs. |
+| R9 authorization | concrete role policies in `Program.cs`, `DebtCollectorActorReader`, scope repository predicates, UI program keys. |
+| R10 errors | `DebtCollectorException`, middleware branches, Axios-compatible `code`/`message` response. |
+| R11 UI | page/service/permission tasks and RTL tests. |
+| R12 quality constraint | backend and frontend test tasks; this authoring step runs neither. |
 
-## Domain model
+## 4. Data model
 
-The following model is deliberately normalized around one remark record. Names and enum members are proposed English names and must be reconciled with approved terminology before code is committed.
+All IDs are `Guid`; all timestamps are UTC; business dates use `DateOnly` and are validated against `Asia/Kolkata`. Snapshot fields are display-only and never authorization sources.
 
-### `DebtCollectorDiary`
+### DebtCollectorDiary
 
-| Field | Type | Rule |
+| Field | Type | Constraint |
 | --- | --- | --- |
-| `Id` | `Guid` | Primary key. |
-| `DiaryNumber` | `string` | DNC-issued, unique, immutable after creation. |
-| `DiaryDate` | `DateOnly` | Business date under confirmed India date rule. |
-| `BranchId` | `Guid` | Required; scope checked. |
-| `LineOfBusinessId` | `Guid?` | Required when account/branch model requires it. |
-| `CollectorUserId` | `Guid` | Creator/collector selection after eligibility check. |
-| `AccountId` | `Guid` | `LoanAccount` link unless A1 changes. |
-| `AccountNumberSnapshot` | `string` | Display snapshot, never the authorization source. |
-| `CustomerDisplaySnapshot` | `string` | English display snapshot. |
-| `ChequeId` | `Guid?` | Candidate receipt cheque link; blocked by A11 until confirmed. |
-| `OdiSourceReference` | `string?` | Source identifier, not a client-provided amount. |
-| `OdiAmount` | `decimal?` | Read-only source value when approved. |
-| `OdiAsOfUtc` | `DateTime?` | Source timestamp. |
-| `SoaReference` | `string?` | Stored reference only if SOA decision permits it. |
-| `SoaUrl` | `string?` | Only a server-generated/approved route; do not accept arbitrary URLs. |
-| `Status` | `DiaryStatus` | Proposed values: `Draft`, `Open`, `Closed`, `Cancelled`; exact state machine open. |
-| `CreatedByUserId` | `Guid` | Derived from JWT. |
-| `CreatedAtUtc`/`UpdatedAtUtc` | `DateTime` | UTC. |
-| `RowVersion` | `byte[]` | Optimistic concurrency. |
+| `Id` | `Guid` | PK. |
+| `DiaryNumber` | `string` | Required, max 100, unique, DNC. |
+| `DiaryDate` | `DateOnly` | Required. |
+| `BranchId` | `Guid` | Required FK to `Location`, restricted delete. |
+| `LineOfBusinessId` | `Guid` | Required, copied from account after scope validation. |
+| `CollectorUserId` | `Guid` | Required FK to `UserAccount`, restricted delete. |
+| `AccountId` | `Guid` | Required FK to `LoanAccount`, restricted delete. |
+| `AccountNumberSnapshot` | `string` | Required, max 100. |
+| `CustomerDisplaySnapshot` | `string` | Required, max 300. |
+| `ChequeId` | `Guid?` | Optional external FK validated by `IChequeReader`; restricted/no cascade. |
+| `OdiSourceReference`/`OdiAmount`/`OdiAsOfUtc` | `string?`/`decimal?`/`DateTime?` | Server-only snapshot from `IOdiReader`. |
+| `SoaReference`/`SoaRoute` | `string?` | Server-only provider output, max 200/500. |
+| `Status` | `DiaryStatus` | Always `Open` after create in baseline. |
+| `CreatedByUserId`/`CreatedAtUtc`/`UpdatedAtUtc` | `Guid`/`DateTime`/`DateTime` | Actor and server timestamps. |
+| `RowVersion` | `byte[]` | SQL rowversion. |
 
-### `DebtCollectorRemark`
+### DebtCollectorRemark
 
-| Field | Type | Rule |
+| Field | Type | Constraint |
 | --- | --- | --- |
-| `Id` | `Guid` | Primary key. |
-| `ReferenceNumber` | `string` | DNC-issued on approved allocation point. |
-| `DiaryId` | `Guid` | Required. |
-| `AccountId` | `Guid` | Required when account-linked remarks are approved. |
-| `SenderUserId` | `Guid` | Derived from JWT. |
-| `RecipientUserId` | `Guid` | One recipient in the proposed first version; multiple recipients open. |
-| `AssignedUserId` | `Guid?` | Current responsible user. |
+| `Id` | `Guid` | PK. |
+| `ReferenceNumber` | `string?` | Null only for draft; unique when present. |
+| `DiaryId`/`AccountId` | `Guid` | Restricted FKs to diary/loan account. |
+| `SenderUserId`/`RecipientUserId`/`AssignedUserId` | `Guid`/`Guid`/`Guid?` | Active users; recipient required; assignee defaults to recipient. |
 | `Visibility` | `RemarkVisibility` | `General` or `Confidential`. |
-| `Text` | `string` | Trimmed, length bounded, immutable after submit. |
-| `Status` | `RemarkStatus` | Proposed values: `Draft`, `Submitted`, `Delivered`, `Read`, `Acknowledged`, `Closed`, `Cancelled`; exact transitions open. |
-| `FollowUpDate` | `DateOnly?` | Validated against approved business-date rule. |
-| `FollowUpNote` | `string?` | English, length bounded, no sensitive logging. |
-| `SubmittedAtUtc` | `DateTime?` | Set by server. |
-| `ReadAtUtc`/`AcknowledgedAtUtc` | `DateTime?` | Only if those transitions are approved. |
-| `CreatedAtUtc`/`UpdatedAtUtc` | `DateTime` | UTC. |
-| `RowVersion` | `byte[]` | Optimistic concurrency. |
+| `Text`/`FollowUpNote` | `string`/`string?` | 1–4,000 / 0–1,000 after trim. |
+| `Status` | `RemarkStatus` | Draft, Delivered, Read, Closed only. |
+| `FollowUpDate` | `DateOnly?` | No earlier than India current date. |
+| `CreatedAtUtc`, `SubmittedAtUtc`, `ReadAtUtc`, `ClosedAtUtc`, `UpdatedAtUtc` | `DateTime?` | Server-controlled. |
+| `RowVersion` | `byte[]` | SQL rowversion. |
 
-### `DebtCollectorRemarkHistory`
+### History and idempotency
 
-Append-only row with `Id`, `DiaryId`, `RemarkId?`, `Action`, `ActorUserId`, `FromStatus?`, `ToStatus?`, `FromAssigneeId?`, `ToAssigneeId?`, `FollowUpDate?`, `Visibility`, safe reference values, `OccurredAtUtc`, and `CorrelationId`. It must not store confidential remark text, PAN/Aadhaar, credentials, or arbitrary client payloads.
+`DebtCollectorRemarkHistory` has `Id`, `DiaryId` (required FK restrict), `RemarkId` (optional FK restrict), `Action`, actor, previous/new status, previous/new assignee, follow-up date, visibility, diary/reference safe snapshots, correlation ID, and occurrence time. It never stores text, cheque numbers, ODI payloads, SOA payloads, or raw request JSON.
 
-### Enums
+`DebtCollectorIdempotencyRecord` has `Id`, `ActorUserId`, `Operation` (`CreateDiary`, `SaveRemarkDraft`, `SubmitRemark`, `MarkRemarkRead`, `CloseRemark`), `ClientRequestId`, `PayloadHash`, `OwnerId`, `ResponseJson`, `CreatedAtUtc`, `ExpiresAtUtc`, and `FailedAtUtc?`. A unique index covers actor, operation, and client key. Payload hash is SHA-256 over canonical JSON written by the handler. The record is deleted/archived after 90 days by the existing operational cleanup process; no new worker is added in this feature.
+
+### Relationships and delete policy
+
+- Diary -> loan account, branch, collector: required restricted foreign keys.
+- Remark -> diary and loan account: required restricted foreign keys.
+- History -> diary and optional remark: restricted foreign keys. History cannot become an orphan by deleting a remark.
+- Idempotency -> owner IDs are external scalar references, not cascade relationships; cleanup never deletes a live owner.
+- Cheque is validated through the adapter because the exact receipt navigation is an existing reference boundary, not copied into the new aggregate.
+
+## 5. Contracts and API
+
+### Shared actor and response contracts
 
 ```csharp
-public enum RemarkVisibility { General = 0, Confidential = 1 }
-public enum DiaryStatus { Draft = 0, Open = 1, Closed = 2, Cancelled = 3 }
-public enum RemarkStatus { Draft = 0, Submitted = 1, Delivered = 2, Read = 3, Acknowledged = 4, Closed = 5, Cancelled = 6 }
-public enum DiaryHistoryAction { Created, Updated, RemarkSubmitted, Delivered, Read, Acknowledged, Assigned, FollowUpChanged, Closed, Cancelled }
+public sealed record DebtCollectorActor(Guid UserId, bool IsSystemAdmin, bool CanReadConfidential);
+public sealed record DiaryPrerequisitesResponse(
+    IReadOnlyList<LookupItem> Branches,
+    IReadOnlyList<LookupItem> Collectors,
+    IReadOnlyList<AccountLookupItem> Accounts,
+    bool DncDiaryReady,
+    bool DncRemarkReady,
+    bool OdiReady,
+    bool SoaReady);
+public sealed record LookupItem(Guid Id, string Code, string Name);
+public sealed record AccountLookupItem(Guid Id, string AccountNumber, string CustomerName, Guid BranchId, Guid LineOfBusinessId, string Status);
+public sealed record OdiSnapshot(decimal Amount, string SourceReference, DateTime AsOfUtc);
+public sealed record SoaSnapshot(string Reference, string Route);
+public sealed record ChequeSnapshot(Guid Id, string InstrumentNumber, DateOnly InstrumentDate, decimal Amount);
 ```
 
-If the confirmed lifecycle has fewer states, remove unused enum members rather than persisting states that no handler can reach.
-
-## Persistence and relationships
-
-Add EF mappings under the existing `Finnova.Repository/Configuration` convention and DbSets to `FinnovaDbContext`:
-
-- `DebtCollectorDiaries` -> `debt_collector_diaries`.
-- `DebtCollectorRemarks` -> `debt_collector_remarks`.
-- `DebtCollectorRemarkHistories` -> `debt_collector_remark_histories`.
-
-Recommended constraints:
-
-- Unique index on `DiaryNumber` and `ReferenceNumber`.
-- Indexes on `(AccountId, DiaryDate)`, `(BranchId, DiaryDate)`, `(CollectorUserId, CreatedAtUtc)`, `(RecipientUserId, Status, CreatedAtUtc)`, `(SenderUserId, Status, CreatedAtUtc)`, and `(Visibility, CreatedAtUtc)`.
-- Foreign keys to diary and remark with restrict/delete behavior that preserves history.
-- SQL decimal precision matching existing monetary fields.
-- Maximum string lengths enforced in EF and FluentValidation.
-- RowVersion configured using the existing SQL Server row-version convention.
-
-The migration task must be generated only after A1, A2, A9, A10, and A11 are confirmed. A migration command belongs in `tasks.md`, but this authoring step does not run it.
-
-## Contracts
-
-Proposed contracts use records in `Finnova.Models/Contracts/DebtCollectorDiary` and follow existing pagination/error conventions.
+### Request contracts
 
 ```csharp
 public sealed record CreateDiaryRequest(
-    DateOnly DiaryDate,
-    Guid BranchId,
-    Guid? LineOfBusinessId,
-    Guid CollectorUserId,
-    Guid AccountId,
-    Guid? ChequeId,
-    string? SoaReference,
-    string? ClientRequestId);
-
+    DateOnly DiaryDate, Guid BranchId, Guid CollectorUserId, Guid AccountId,
+    Guid? ChequeId, string ClientRequestId);
+public sealed record SaveRemarkDraftRequest(
+    Guid RecipientUserId, Guid? AssignedUserId, RemarkVisibility Visibility,
+    string Text, DateOnly? FollowUpDate, string? FollowUpNote,
+    string ClientRequestId, string? RowVersion);
 public sealed record SubmitRemarkRequest(
-    Guid DiaryId,
-    Guid RecipientUserId,
-    Guid? AssignedUserId,
-    RemarkVisibility Visibility,
-    string Text,
-    DateOnly? FollowUpDate,
-    string? FollowUpNote,
-    string? ClientRequestId,
-    string RowVersion);
-
-public sealed record UpdateAssignmentRequest(Guid? AssignedUserId, string RowVersion);
-public sealed record SetFollowUpRequest(DateOnly? FollowUpDate, string? FollowUpNote, string RowVersion);
-
-public sealed record DiaryListItemResponse(
-    Guid Id, string DiaryNumber, DateOnly DiaryDate, string BranchName,
-    string CollectorName, string AccountNumber, string CustomerDisplay,
-    DiaryStatus Status, DateTime CreatedAtUtc);
-
-public sealed record DiaryDetailResponse(
-    Guid Id, string DiaryNumber, DateOnly DiaryDate, string BranchName,
-    string CollectorName, string AccountNumber, string CustomerDisplay,
-    DiaryStatus Status, decimal? OdiAmount, DateTime? OdiAsOfUtc,
-    string? SoaReference, string? SoaUrl, IReadOnlyList<RemarkListItemResponse> Remarks,
-    IReadOnlyList<HistoryItemResponse> History, string RowVersion);
-
-public sealed record RemarkListItemResponse(
-    Guid Id, string ReferenceNumber, Guid DiaryId, string DiaryNumber,
-    string AccountNumber, string SenderName, string RecipientName,
-    string? AssignedUserName, RemarkVisibility Visibility, RemarkStatus Status,
-    DateOnly? FollowUpDate, DateTime? SubmittedAtUtc, string RowVersion);
-
-public sealed record RemarkDetailResponse(
-    Guid Id, string ReferenceNumber, Guid DiaryId, string DiaryNumber,
-    string AccountNumber, string CustomerDisplay, string Text,
-    RemarkVisibility Visibility, RemarkStatus Status, string SenderName,
-    string RecipientName, string? AssignedUserName, DateOnly? FollowUpDate,
-    string? FollowUpNote, IReadOnlyList<HistoryItemResponse> History,
-    string RowVersion);
+    Guid? DraftId, Guid RecipientUserId, Guid? AssignedUserId,
+    RemarkVisibility Visibility, string Text, DateOnly? FollowUpDate,
+    string? FollowUpNote, string ClientRequestId, string? RowVersion);
+public sealed record RowVersionRequest(string RowVersion, string ClientRequestId);
+public sealed record AssignmentRequest(Guid? AssignedUserId, string RowVersion, string ClientRequestId);
+public sealed record FollowUpRequest(DateOnly? FollowUpDate, string? FollowUpNote, string RowVersion, string ClientRequestId);
+public sealed record DiaryRemarksQuery(
+    string? DiaryNumber, string? ReferenceNumber, string? AccountNumber,
+    Guid? BranchId, Guid? SenderUserId, Guid? RecipientUserId, Guid? AssignedUserId,
+    RemarkVisibility? Visibility, RemarkStatus? Status, DateOnly? FromDate,
+    DateOnly? ToDate, int Page = 1, int PageSize = 25);
 ```
 
-The actual contract must be reduced or extended only by the approved field matrix. Do not expose raw account, cheque, ODI, or SOA data by copying entities into responses.
+The nested remark body deliberately has no `DiaryId`; the diary is only the route resource. The controller passes the route ID to the command, eliminating duplicate identity fields.
 
-### API surface
+### Response contracts
 
-| Verb | Route | Policy | Purpose |
-| --- | --- | --- | --- |
-| `GET` | `/api/debt-collector-diary/prerequisites` | `DebtCollectorDiaryCreate` | Branch/user/account/lookup data. |
-| `POST` | `/api/debt-collector-diary` | `DebtCollectorDiaryCreate` | Create diary. |
-| `GET` | `/api/debt-collector-diary/{id}` | `DebtCollectorDiaryQuery` | Detail, permitted account context, and history. |
-| `POST` | `/api/debt-collector-diary/{id}/remarks` | `DebtCollectorRemarkCreate` | Submit or save a remark according to confirmed lifecycle. |
-| `GET` | `/api/debt-collector-diary/outbox` | `DebtCollectorRemarkQuery` | Current user's outbox. |
-| `GET` | `/api/debt-collector-diary/inbox` | `DebtCollectorRemarkQuery` | Current user's inbox. |
-| `GET` | `/api/debt-collector-diary/query` | `DebtCollectorRemarkQuery` | Scope-filtered query. |
-| `GET` | `/api/debt-collector-diary/remarks/{id}` | `DebtCollectorRemarkQuery` | Detail and history. |
-| `PUT` | `/api/debt-collector-diary/remarks/{id}/assignment` | `DebtCollectorRemarkModify` | Assign/reassign if approved. |
-| `PUT` | `/api/debt-collector-diary/remarks/{id}/follow-up` | `DebtCollectorRemarkModify` | Set/change follow-up if approved. |
-| `POST` | `/api/debt-collector-diary/remarks/{id}/read` | `DebtCollectorRemarkAcknowledge` | Only if acknowledgement decision is approved. |
+```csharp
+public sealed record DiaryListItemResponse(Guid Id, string DiaryNumber, DateOnly DiaryDate,
+    string BranchName, string CollectorName, string AccountNumber, string CustomerDisplay,
+    DiaryStatus Status, DateTime CreatedAtUtc, string RowVersion);
+public sealed record RemarkListItemResponse(Guid Id, string? ReferenceNumber, Guid DiaryId,
+    string DiaryNumber, string AccountNumber, string SenderName, string RecipientName,
+    string? AssignedUserName, RemarkVisibility Visibility, RemarkStatus Status,
+    DateOnly? FollowUpDate, DateTime CreatedAtUtc, DateTime? SubmittedAtUtc,
+    DateTime? ReadAtUtc, DateTime? ClosedAtUtc, string RowVersion);
+public sealed record HistoryItemResponse(Guid Id, DiaryHistoryAction Action,
+    string ActorName, RemarkStatus? FromStatus, RemarkStatus? ToStatus,
+    DateOnly? FollowUpDate, DateTime OccurredAtUtc);
+public sealed record RemarkDetailResponse(Guid Id, string? ReferenceNumber, Guid DiaryId,
+    string DiaryNumber, string AccountNumber, string CustomerDisplay, string Text,
+    RemarkVisibility Visibility, RemarkStatus Status, string SenderName, string RecipientName,
+    string? AssignedUserName, DateOnly? FollowUpDate, string? FollowUpNote,
+    DateTime CreatedAtUtc, DateTime? SubmittedAtUtc, DateTime? ReadAtUtc,
+    DateTime? ClosedAtUtc, IReadOnlyList<HistoryItemResponse> History, string RowVersion);
+```
 
-The controller should be thin: bind request, add authenticated actor and correlation ID, send MediatR request, and return the existing response types. It must not perform ad-hoc database queries or trust client actor/scope values.
+`DiaryDetailResponse` contains the diary fields, `OdiSnapshot?`, `SoaSnapshot?`, optional `ChequeSnapshot?`, remarks, and history. Query/list routes use `PaginatedResponse<T>` from `Finnova.Models.Contracts.Common`.
 
-## Backend components and interfaces
+### API routes
 
-### Repository interfaces
-
-- `IDebtCollectorDiaryRepository`: create, get scoped detail, query scoped diaries, and update mutable diary fields.
-- `IDebtCollectorRemarkRepository`: create, get scoped detail, inbox, outbox, query, and update mutable lifecycle fields.
-- `IDebtCollectorHistoryRepository`: append only and scoped history read.
-- `IDebtCollectorScopeReader`: validates branch, LOB, account, collector, recipient, and cheque relationships.
-- `IDocumentNumberIssuer`: issue an approved DNC document number within the current transaction boundary.
-- `IOdiReader`: read ODI from the confirmed source and return source reference/value/as-of data.
-- `ISoaLinkProvider`: return a server-approved SOA reference or unavailable result; no arbitrary URL pass-through.
-
-Repositories must accept an `AccessScope` or authenticated actor context so every query includes branch/LOB and confidential predicates. A repository method that returns an unfiltered `IQueryable` to a controller is not acceptable.
-
-### Service/CQRS slice
-
-- `CreateDiaryCommand` + validator + handler.
-- `GetDiaryPrerequisitesQuery` + handler.
-- `GetDiaryByIdQuery` + handler.
-- `SubmitRemarkCommand` + validator + handler.
-- `GetRemarksOutboxQuery` + handler.
-- `GetRemarksInboxQuery` + handler.
-- `SearchDiaryRemarksQuery` + validator + handler.
-- `GetRemarkByIdQuery` + handler.
-- `AssignRemarkCommand` + validator + handler.
-- `SetRemarkFollowUpCommand` + validator + handler.
-- `MarkRemarkReadCommand` only after the lifecycle decision is approved.
-- `RemarkVisibilityRules`, `DiaryLifecycleRules`, `RemarkLifecycleRules`, `AssignmentRules`, and `FollowUpRules` as small pure classes.
-
-Handlers must place audit insertion in the same unit of work as the state mutation. DNC allocation must participate in the existing transaction approach or use a documented reservation/compensation strategy; a number that can be returned without an owner record is an unresolved failure mode.
-
-## Authorization and data protection
-
-Register named policies in `Finnova.AccountsService/Program.cs` using existing authentication and claims. Proposed policies are `DebtCollectorDiaryCreate`, `DebtCollectorRemarkCreate`, `DebtCollectorRemarkQuery`, `DebtCollectorRemarkModify`, and `DebtCollectorRemarkConfidentialRead`. Exact claim names must align with the existing policy catalog.
-
-Authorization occurs at four layers:
-
-1. Controller policy rejects unauthenticated or clearly unauthorized callers.
-2. Handler checks the action-specific permission and authenticated actor.
-3. Scope reader validates branch, LOB, account, user, and cheque relationships.
-4. Repository predicates prevent unauthorized rows from entering a result set.
-
-Confidential access is evaluated before selecting text and sensitive linked fields. For a denied detail request, the API should use the established not-found/forbidden convention without confirming that a confidential record exists. Logs contain IDs, action, result, and correlation ID only. They do not contain remark text, ODI payloads, cheque numbers, or raw identifiers whose logging is prohibited by platform policy.
-
-## Error handling
-
-Use existing exception handling middleware and error shape. Proposed stable codes are:
-
-| Condition | Code/category | HTTP |
+| Method and route | Policy | Handler |
 | --- | --- | --- |
-| Invalid request | validation contract | 400 |
-| Missing prerequisite | `DEBT_DIARY_PREREQUISITE` | 409 or 422 per existing convention |
-| Not found within scope | existing not-found convention | 404 |
-| Permission denied | existing authorization convention | 403 |
-| DNC unavailable | `DEBT_DIARY_NUMBERING_UNAVAILABLE` | 409/503 per existing convention |
-| Duplicate idempotency key with different payload | conflict convention | 409 |
-| Stale row version | concurrency conflict convention | 409 |
-| Invalid lifecycle transition | `DEBT_REMARK_INVALID_TRANSITION` | 409 |
-| ODI/SOA source unavailable | `DEBT_DIARY_SOURCE_UNAVAILABLE` | 409 or 503 based on approved optionality |
+| `GET /api/debt-collector-diary/prerequisites` | `DebtCollectorDiaryQuery` | `GetDiaryPrerequisitesQuery` |
+| `POST /api/debt-collector-diary` | `DebtCollectorDiaryCreate` | `CreateDiaryCommand` |
+| `GET /api/debt-collector-diary/{id}` | `DebtCollectorDiaryQuery` | `GetDiaryQuery` |
+| `POST /api/debt-collector-diary/{id}/remarks/draft` | `DebtCollectorRemarkCreate` | `SaveRemarkDraftCommand` |
+| `POST /api/debt-collector-diary/{id}/remarks` | `DebtCollectorRemarkCreate` | `SubmitRemarkCommand` |
+| `GET /api/debt-collector-diary/outbox` | `DebtCollectorRemarkQuery` | `GetOutboxQuery` |
+| `GET /api/debt-collector-diary/inbox` | `DebtCollectorRemarkQuery` | `GetInboxQuery` |
+| `GET /api/debt-collector-diary/query` | `DebtCollectorRemarkQuery` | `SearchRemarksQuery` |
+| `GET /api/debt-collector-diary/remarks/{id}` | `DebtCollectorRemarkQuery` | `GetRemarkQuery` |
+| `GET /api/debt-collector-diary/remarks/{id}/history` | `DebtCollectorRemarkQuery` | `GetHistoryQuery` |
+| `POST /api/debt-collector-diary/remarks/{id}/read` | `DebtCollectorRemarkModify` | `MarkRemarkReadCommand` |
+| `POST /api/debt-collector-diary/remarks/{id}/close` | `DebtCollectorRemarkModify` | `CloseRemarkCommand` |
+| `PUT /api/debt-collector-diary/remarks/{id}/assignment` | `DebtCollectorRemarkModify` | `AssignRemarkCommand` |
+| `PUT /api/debt-collector-diary/remarks/{id}/follow-up` | `DebtCollectorRemarkModify` | `SetFollowUpCommand` |
 
-Error messages are English and safe. They name the field or action, not confidential text or internal SQL/provider details.
+The `GET /prerequisites` route is explicitly part of the controller and contract; it is not an undocumented UI call.
 
-## Frontend architecture
+## 6. Components and interfaces
 
-Create a feature service family following `demandProcessing` and `receipt` conventions:
+### Backend ports
 
-- `src/models/debtCollectorDiary.model.ts`
-- `src/services/interfaces/debtCollectorDiary.interface.ts`
-- `src/services/real/debtCollectorDiary.real.ts`
-- `src/services/mock/debtCollectorDiary.mock.ts`
-- `src/services/debtCollectorDiary.service.ts` toggle module
-- `src/pages/DebtCollectorDiary/DebtCollectorDiaryEntry.tsx`
-- `src/pages/DebtCollectorDiary/DebtCollectorRemarkOutbox.tsx`
-- `src/pages/DebtCollectorDiary/DebtCollectorRemarkInbox.tsx`
-- `src/pages/DebtCollectorDiary/DebtCollectorRemarkQuery.tsx`
-- `src/pages/DebtCollectorDiary/DebtCollectorDiaryDetail.tsx`
+```csharp
+public interface IDebtCollectorNumberIssuer
+{
+    Task<string> IssueAsync(string documentType, Guid branchId, CancellationToken ct);
+}
+public interface IOdiReader
+{
+    Task<OdiSnapshot?> ReadAsync(Guid accountId, DateOnly asOfDate, CancellationToken ct);
+}
+public interface ISoaLinkProvider
+{
+    Task<SoaSnapshot?> GetAsync(Guid accountId, CancellationToken ct);
+}
+public interface IChequeReader
+{
+    Task<ChequeSnapshot?> GetForAccountAsync(Guid chequeId, Guid accountId, Guid actorId, CancellationToken ct);
+}
+public interface IDebtCollectorScopeReader
+{
+    Task<bool> CanUseBranchAsync(Guid actorId, Guid branchId, CancellationToken ct);
+    Task<LoanAccount?> GetAccountAsync(Guid actorId, Guid accountId, CancellationToken ct);
+    Task<bool> CanUseCollectorAsync(Guid actorId, Guid collectorId, Guid branchId, Guid lobId, CancellationToken ct);
+    Task<bool> CanAssignAsync(Guid actorId, Guid targetUserId, Guid branchId, Guid lobId, CancellationToken ct);
+    Task<IReadOnlyList<LookupItem>> GetBranchesAsync(Guid actorId, CancellationToken ct);
+}
+```
 
-The page components use MUI and existing shared components. They must not create a new Axios client or state-management library. Use local React state and callbacks for form, list, loading, and dialog state. Keep confidential text out of URL query strings and browser logs.
+`DebtCollectorNumberIssuer` is an adapter over the existing `INumberingSchemeRepository.IssueNextAsync(documentType, NumberScope.Branch, branchId, utcNow, ct)` and `NumberFormatter` path. It does not invent `IDocumentNumberIssuer`, `AccessScope`, or a second DNC transaction. The adapter is called only after source validation. DNC's transaction commits the sequence; owner creation then runs in a `FinnovaDbContext` transaction. A number gap is a documented D5 tradeoff.
 
-The service interface should expose methods corresponding to the approved API surface. Real methods call the shared Axios instance with `/debt-collector-diary` paths. Mock methods use deterministic English-only records, validate the same required fields, and never use real personal or account data.
+### Repositories
 
-Route and navigation names are blocked on the screenshot/permission decision. Once approved, register routes in `App.tsx`, navigation entries in `Layout.tsx`, and permission checks through `useScreenPermissions`. Do not hide a route only in the frontend; the backend policy remains authoritative.
+`IDebtCollectorDiaryRepository` exposes `AddAsync`, `GetScopedAsync`, `SaveChangesAsync`, and `GetPagedAsync`; `IDebtCollectorRemarkRepository` exposes add, draft lookup, scoped detail, outbox, inbox, query, mutable update, and save methods; `IDebtCollectorHistoryRepository` exposes append and paged scoped read; `IDebtCollectorIdempotencyRepository` exposes `FindAsync`, `AddAsync`, and `SaveChangesAsync`. Each read accepts `DebtCollectorActor` and applies branch/LOB plus confidential predicates before projection. Repositories return entities to handlers only when the handler needs tracked mutation, and return list projections for read routes.
 
-## Design decisions and tradeoffs
+### CQRS behavior
 
-### One aggregate versus separate inbox/outbox entities
+- Create diary: validate actor/scope and sources, reserve DNC number, begin owner transaction, add diary/history/idempotency, save, commit, map.
+- Save draft: validate diary/scope, no DNC, begin transaction, add or update draft, history only on creation/update, idempotency.
+- Submit: validate draft or new body, reserve DNC, begin transaction, add/update remark as `Delivered`, append both submit/deliver history, idempotency.
+- Read/close/assign/follow-up: load tracked scoped row, validate transition and row version, mutate plus history in one transaction, commit.
+- Lists and details: query with actor predicates and project only allowed fields. Confidential text is selected only after `CanReadConfidential` is true.
 
-Use one remark row with filtered projections. It preserves one source of truth and simpler history. Separate inbox/outbox tables would duplicate delivery and visibility state and are not justified by the ticket.
+### Frontend components
 
-### API host
+- `DebtCollectorPermissionGate`: calls `useScreenPermissions` and renders a `Navigate` to `/dashboard` when the requested action is false. It fails closed while permission data is loading.
+- `DebtCollectorDiaryEntry`: loads prerequisites, keeps form state with `useState`, submits create/draft/remark requests, and displays server numbers.
+- `DebtCollectorRemarkOutbox` and `DebtCollectorRemarkInbox`: load paginated rows, render MUI DataGrid, and open detail without putting text in the URL.
+- `DebtCollectorRemarkQuery`: controls filters and opens detail/history.
+- `DebtCollectorDiaryDetail`: displays account/source summaries, remarks, history, assignment, follow-up, read, and close actions according to permission flags.
+- `debtCollectorDiary.service.ts`: selects mock or real implementation using `VITE_USE_MOCK_API` and no ad-hoc Axios instance.
 
-Use AccountsService because related account and collection data already lives there. This avoids a cross-host aggregation API. The tradeoff is that the host grows another vertical slice; if SystemAdmin ownership is required, the gateway and authorization plan must be changed as one decision.
+## 7. Authorization and data protection
 
-### DNC versus local counters
+`Program.cs` adds policies with real existing role semantics:
 
-Reuse DNC to keep numbering consistent with other Finnova documents. A local counter would be simpler but would create duplicate scope/reset/configuration rules and violate the existing numbering convention.
+- Create: authenticated and one of `BranchCollectionOfficer`, `Operations`, `Accounts`, or `SystemAdmin`.
+- Query: the same roles plus `BranchManager`.
+- Modify: `BranchCollectionOfficer`, `BranchManager`, `Operations`, or `SystemAdmin`.
+- Confidential: `BranchManager`, `Operations`, or `SystemAdmin`.
 
-### Server-side scope filtering
+The controller applies `DebtCollectorRemarkConfidentialRead` alongside the normal query policy on read routes. This is a coarse endpoint policy that permits the same authenticated collections/query roles; it prevents an unapproved endpoint from bypassing the feature authorization boundary. The handler and repository perform the row-level confidential check: only `BranchManager`, `Operations`, and `SystemAdmin` set `CanReadConfidential`, so a `BranchCollectionOfficer` can query general rows but receives no confidential row/text. The scope reader joins `UserBranchAssociation` by actor and `LineOfBusinessId`, treats `IsAll` as all branches for that LOB, and validates active `Location`/`UserAccount` rows. It never trusts a branch ID supplied only as a filter.
 
-Apply scope filters in repository queries even when the UI sends branch/LOB filters. This costs repeated predicates but prevents data leakage through detail, count, and pagination endpoints.
+The frontend uses exact constants `DebtCollectorDiary` and `DebtCollectorRemarks` at the route and action boundary. Layout filters the static menu arrays with `useScreenPermissions(...).canQuery`; the page gate checks add/modify/query separately. Missing catalog rows are inaccessible, which makes catalog seeding a prerequisite rather than an accidental allow.
 
-### Immutable submitted text
+## 8. Error handling
 
-Treat submitted text as immutable and keep corrections in a new remark or approved amendment action. This preserves an audit trail. If product requires editing submitted text, it needs a separate versioned amendment design, not an in-place update.
+Create `DebtCollectorException(string Code, int StatusCode, string Message)` under `Finnova.Models.Domain.Exceptions`. It accepts only the stable codes in R10. Add an exact `DebtCollectorException dc => (dc.StatusCode, dc.Code, dc.Message)` arm to `ExceptionHandlingMiddleware` before the fallback. FluentValidation remains HTTP 400 and is mapped to `ERR-DC-VALIDATION` for the feature path. Unauthorized role failures remain ASP.NET Core 403; scoped absence is returned as `ERR-DC-NOT-FOUND` without confirming existence. The JSON shape remains `ProblemDetails` with `code`, `message`, and `correlationId`, which the shared Axios interceptor already reads.
 
-### ODI and SOA seams
+Source failures map as follows: no configured source or inactive prerequisite is 422 `ERR-DC-PREREQUISITE`; DNC unavailable is 503 `ERR-DC-NUMBERING`; duplicate key/different payload is 409 `ERR-DC-IDEMPOTENCY`; invalid transition or stale row version is 409 with the corresponding code; scoped missing data is 404.
 
-Use `IOdiReader` and `ISoaLinkProvider` so the feature does not duplicate demand or statement calculation. The tradeoff is an explicit unavailable state until the source decisions are confirmed.
+## 9. Design decisions and tradeoffs
 
-## Implementation-ordered task list
+- **Single owner row:** avoids text and state divergence between inbox and outbox; a query adds predicates but no synchronization job.
+- **LoanAccount link:** matches the existing collection/account host and avoids generic-account ambiguity. D1 keeps the change reversible before migration.
+- **Source ports:** ODI, SOA, and cheque adapters isolate uncertain source schemas and prevent duplicate ledgers. They are required ports, not empty TODOs; each has a result type and failure rule.
+- **DNC gap policy:** the existing DNC repository commits its serializable sequence transaction independently. Rewriting DNC for a cross-aggregate transaction is riskier than accepting documented gaps. The owner record is still atomic and never exposed without persistence.
+- **Idempotency:** actor + operation + client key + payload hash prevents duplicate owners and makes retry semantics explicit. Response JSON is stored only for the configured 90-day period.
+- **No delete/cancel:** these actions would conflict with append-only history and are outside the baseline. A later ticket must add explicit transitions and retention rules.
+- **Server-side filtering:** all list, count, detail, and history queries apply scope; UI filters are convenience only.
+- **Fail-closed permissions:** exact catalog keys are seeded/confirmed before routes appear; backend roles remain authoritative.
 
-1. Confirm the decision register and field/screenshot matrix; mark A1-A15 resolved or stop.
-2. Add backend enums and diary, remark, and history entities.
-3. Add backend request/response contracts and pagination/query models.
-4. Add EF configurations, DbSets, indexes, and the approved migration.
-5. Add scope, DNC, ODI, SOA, diary, remark, and history repository interfaces and implementations; register DI.
-6. Add pure rules, validators, visibility redaction, and mapper functions.
-7. Add MediatR commands/queries/handlers and transactional audit behavior.
-8. Add AccountsService controller, named policies, middleware mappings, and gateway aliases.
-9. Add backend unit, property, integration, authorization, and concurrency tests.
-10. Add frontend models and the service interface/real/mock/toggle modules.
-11. Add frontend entry, outbox, inbox, query, detail/history components and approved routing/navigation/permission gates.
-12. Add frontend Vitest/RTL tests and run the required build/test checks in the implementation workflow.
-13. Review the final API contract against the approved screenshots and remove every `TODO-CONFIRM` marker before release.
+## 10. Implementation-ordered task list
+
+1. Accept D1–D13 and the screenshot matrix; do not proceed on rejected decisions.
+2. Create enums, four entities, and typed feature exception.
+3. Create all shared contracts, query/filter records, source results, and actor record.
+4. Create EF configurations and idempotency constraints; modify the actual `Finnova.Repository/Context/FinnovaDbContext.cs`; generate the migration with the documented command after the gate.
+5. Create source ports/adapters, scope-aware repositories, DNC adapter, idempotency repository, and register them in the existing DI files.
+6. Create pure rules, validators, mappers, actor claim reader, and MediatR commands/queries/handlers with owner transaction boundaries.
+7. Modify `Finnova.AccountsService/Program.cs` policies and create the controller; modify middleware with the typed exception branch.
+8. Modify `Finnova.ApiGateway/appsettings.json` using the exact alias snippet.
+9. Create backend unit/property/integration/authorization/concurrency tests.
+10. Create frontend model, service interface, real/mock/toggle files and permission gate.
+11. Create frontend pages and tests; modify `App.tsx` and `Layout.tsx` with exact import/route/menu snippets.
+12. In the separate implementation workflow, run `dotnet build`, `dotnet test`, `npm run build`, and `npm test`; this documents-only step does not run them.
