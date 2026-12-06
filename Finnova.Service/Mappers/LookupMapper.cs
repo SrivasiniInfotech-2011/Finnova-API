@@ -29,9 +29,10 @@ public static class LookupMapper
         => items.Select(i => i.ToResponse()).ToList();
 
     /// <summary>
-    /// Maps a single entity to the slim dropdown projection (Code + display label) (R6.4).
+    /// Maps a single entity to the dropdown projection (Id, Code + display label) (R6.4).
     /// </summary>
     public static LookupDropdownItemResponse ToDropdownItem(this LookupValue x) => new(
+        x.Id,
         x.Code,
         x.Value
     );

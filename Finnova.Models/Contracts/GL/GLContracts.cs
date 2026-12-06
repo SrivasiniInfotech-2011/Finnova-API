@@ -72,7 +72,8 @@ public record GLAccountResponse(
     int AuthorizedVersionNumber,
     IReadOnlyList<Guid> ApplicableBranchIds,
     DateTime CreatedAt,
-    DateTime UpdatedAt);
+    DateTime UpdatedAt,
+    string? MakerId = null);
 
 public record GLTreeNodeResponse(
     Guid Id,

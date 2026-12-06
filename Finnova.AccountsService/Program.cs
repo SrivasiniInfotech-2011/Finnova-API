@@ -38,16 +38,19 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
         };
     });
 
-// GL authorization policies (R11.2/11.3/11.4/11.6, R8.8). GLRead is satisfied by ANY GL role
-// claim (GLMaker, GLChecker, SystemAdmin, or GLViewer) so a viewer-only user can read.
+// GL authorization policies (R11.2/11.3/11.4/11.6, R8.8). Global Admin can maintain and check
+// GL codes; command handlers still enforce that a maker cannot authorize their own submission.
 builder.Services.AddAuthorization(options =>
 {
-    options.AddPolicy("GLMaker", p => p.RequireRole("GLMaker"));
-    options.AddPolicy("GLChecker", p => p.RequireRole("GLChecker"));
+    options.AddPolicy("GLMaker", p => p.RequireAuthenticatedUser().RequireAssertion(ctx =>
+        ctx.User.IsInRole("GLMaker") || ctx.User.IsInRole("Admin")));
+    options.AddPolicy("GLChecker", p => p.RequireAuthenticatedUser().RequireAssertion(ctx =>
+        ctx.User.IsInRole("GLChecker") || ctx.User.IsInRole("Admin")));
     options.AddPolicy("SystemAdmin", p => p.RequireRole("SystemAdmin"));
     options.AddPolicy("CashierChallan", p => p.RequireAuthenticatedUser().RequireClaim("permission", "collections.challan.generate"));
     options.AddPolicy("ChallanOperations", p => p.RequireAuthenticatedUser().RequireAssertion(ctx => ctx.User.IsInRole("Operations") || ctx.User.HasClaim("permission", "collections.challan.recover")));
     options.AddPolicy("GLRead", p => p.RequireAssertion(ctx =>
+        ctx.User.IsInRole("Admin") ||
         ctx.User.IsInRole("GLMaker") ||
         ctx.User.IsInRole("GLChecker") ||
         ctx.User.IsInRole("SystemAdmin") ||

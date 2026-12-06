@@ -12,7 +12,7 @@ public static class GLMapper
         x.ProfitCentreMandatory, x.ReportingLine, x.EffectiveFrom, x.EffectiveTo,
         x.Status, x.AuthorizedVersionNumber,
         x.BranchApplicabilities.Select(b => b.BranchId).ToList(),
-        x.CreatedAt, x.UpdatedAt);
+        x.CreatedAt, x.UpdatedAt, x.MakerId);
 
     public static List<GLAccountResponse> ToResponseList(this IEnumerable<GLAccount> items)
         => items.Select(i => i.ToResponse()).ToList();

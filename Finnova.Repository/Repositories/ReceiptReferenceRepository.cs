@@ -108,7 +108,7 @@ public sealed class ReceiptReferenceRepository(FinnovaDbContext db) : IReceiptRe
         db.LookupValues.AsNoTracking()
             .Where(x => x.Module == ReceiptLookup.Module && x.LookupType == ReceiptLookup.ComponentType && x.IsActive)
             .OrderBy(x => x.DisplayOrder).ThenBy(x => x.Value)
-            .Select(x => new LookupDropdownItemResponse(x.Code, x.Value)).ToListAsync(ct);
+            .Select(x => new LookupDropdownItemResponse(x.Id, x.Code, x.Value)).ToListAsync(ct);
 
     // ---- mapping helpers ----
     private static RefDraweeBranch ToBranchRef(DraweeBranch b) => new(

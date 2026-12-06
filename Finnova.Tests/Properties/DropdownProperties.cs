@@ -95,8 +95,11 @@ public class DropdownProperties
 
             // Every returned code corresponds to an active in-scope row, and none is omitted.
             var sameSet = returnedCodes.SequenceEqual(activeCodesInScope);
+            var idsMatch = result.All(item => data.Any(row =>
+                row.Id == item.Id && row.Module == module && row.LookupType == type && row.IsActive &&
+                row.Code == item.Code && row.Value == item.Label));
 
-            return sameSet.Label($"scope={module}/{type} returned={result.Count} " +
+            return (sameSet && idsMatch).Label($"scope={module}/{type} returned={result.Count} " +
                                   $"activeInScope={activeCodesInScope.Count}");
         });
     }

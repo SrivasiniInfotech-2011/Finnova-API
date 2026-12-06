@@ -4764,6 +4764,136 @@ namespace Finnova.Repository.Migrations
                             Module = "Origination",
                             UpdatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             Value = "Divorced"
+                        },
+                        new
+                        {
+                            Id = new Guid("00000000-0000-0000-0001-000000000100"),
+                            Code = "INR",
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 1,
+                            IsActive = true,
+                            IsSystemLocked = true,
+                            LookupType = "CURRENCY",
+                            Module = "SystemAdmin",
+                            UpdatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Value = "Indian Rupee (INR)"
+                        },
+                        new
+                        {
+                            Id = new Guid("00000000-0000-0000-0001-000000000101"),
+                            Code = "USD",
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 2,
+                            IsActive = true,
+                            IsSystemLocked = true,
+                            LookupType = "CURRENCY",
+                            Module = "SystemAdmin",
+                            UpdatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Value = "US Dollar (USD)"
+                        },
+                        new
+                        {
+                            Id = new Guid("00000000-0000-0000-0001-000000000102"),
+                            Code = "EUR",
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 3,
+                            IsActive = true,
+                            IsSystemLocked = true,
+                            LookupType = "CURRENCY",
+                            Module = "SystemAdmin",
+                            UpdatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Value = "Euro (EUR)"
+                        },
+                        new
+                        {
+                            Id = new Guid("00000000-0000-0000-0001-000000000103"),
+                            Code = "GBP",
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 4,
+                            IsActive = true,
+                            IsSystemLocked = true,
+                            LookupType = "CURRENCY",
+                            Module = "SystemAdmin",
+                            UpdatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Value = "Pound Sterling (GBP)"
+                        },
+                        new
+                        {
+                            Id = new Guid("00000000-0000-0000-0001-000000000104"),
+                            Code = "JPY",
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 5,
+                            IsActive = true,
+                            IsSystemLocked = true,
+                            LookupType = "CURRENCY",
+                            Module = "SystemAdmin",
+                            UpdatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Value = "Japanese Yen (JPY)"
+                        },
+                        new
+                        {
+                            Id = new Guid("00000000-0000-0000-0001-000000000105"),
+                            Code = "AED",
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 6,
+                            IsActive = true,
+                            IsSystemLocked = true,
+                            LookupType = "CURRENCY",
+                            Module = "SystemAdmin",
+                            UpdatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Value = "UAE Dirham (AED)"
+                        },
+                        new
+                        {
+                            Id = new Guid("00000000-0000-0000-0001-000000000106"),
+                            Code = "CAD",
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 7,
+                            IsActive = true,
+                            IsSystemLocked = true,
+                            LookupType = "CURRENCY",
+                            Module = "SystemAdmin",
+                            UpdatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Value = "Canadian Dollar (CAD)"
+                        },
+                        new
+                        {
+                            Id = new Guid("00000000-0000-0000-0001-000000000107"),
+                            Code = "AUD",
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 8,
+                            IsActive = true,
+                            IsSystemLocked = true,
+                            LookupType = "CURRENCY",
+                            Module = "SystemAdmin",
+                            UpdatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Value = "Australian Dollar (AUD)"
+                        },
+                        new
+                        {
+                            Id = new Guid("00000000-0000-0000-0001-000000000108"),
+                            Code = "SGD",
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 9,
+                            IsActive = true,
+                            IsSystemLocked = true,
+                            LookupType = "CURRENCY",
+                            Module = "SystemAdmin",
+                            UpdatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Value = "Singapore Dollar (SGD)"
+                        },
+                        new
+                        {
+                            Id = new Guid("00000000-0000-0000-0001-000000000109"),
+                            Code = "CHF",
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 10,
+                            IsActive = true,
+                            IsSystemLocked = true,
+                            LookupType = "CURRENCY",
+                            Module = "SystemAdmin",
+                            UpdatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Value = "Swiss Franc (CHF)"
                         });
                 });
 

@@ -28,8 +28,8 @@ using Microsoft.AspNetCore.Mvc;
 namespace Finnova.AccountsService.Controllers;
 
 /// <summary>
-/// GL Master endpoints (FINNOVA-31..38). Writes require GLMaker, authorization requires
-/// GLChecker, system-GL/JV-enable require SystemAdmin, reads require GLRead (any GL role). All
+/// GL Master endpoints (FINNOVA-31..38). Writes require GLMaker or global Admin, authorization
+/// requires GLChecker, system-GL/JV-enable require SystemAdmin, reads require GLRead. All
 /// work flows through MediatR so the ValidationBehavior pipeline runs before each handler. The
 /// acting user is resolved from the JWT, never the body (R11).
 /// </summary>

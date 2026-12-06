@@ -61,6 +61,18 @@ public class LookupValueConfiguration : IEntityTypeConfiguration<LookupValue>
             V(3, "Origination", "MARITAL_STATUS", "SIN", "Single", 1),
             V(4, "Origination", "MARITAL_STATUS", "MAR", "Married", 2),
             V(5, "Origination", "MARITAL_STATUS", "DIV", "Divorced", 3),
+
+            // GL currency catalogue. Lookup IDs are persisted as GL CurrencyId values.
+            V(100, "SystemAdmin", "CURRENCY", "INR", "Indian Rupee (INR)", 1, locked: true),
+            V(101, "SystemAdmin", "CURRENCY", "USD", "US Dollar (USD)", 2, locked: true),
+            V(102, "SystemAdmin", "CURRENCY", "EUR", "Euro (EUR)", 3, locked: true),
+            V(103, "SystemAdmin", "CURRENCY", "GBP", "Pound Sterling (GBP)", 4, locked: true),
+            V(104, "SystemAdmin", "CURRENCY", "JPY", "Japanese Yen (JPY)", 5, locked: true),
+            V(105, "SystemAdmin", "CURRENCY", "AED", "UAE Dirham (AED)", 6, locked: true),
+            V(106, "SystemAdmin", "CURRENCY", "CAD", "Canadian Dollar (CAD)", 7, locked: true),
+            V(107, "SystemAdmin", "CURRENCY", "AUD", "Australian Dollar (AUD)", 8, locked: true),
+            V(108, "SystemAdmin", "CURRENCY", "SGD", "Singapore Dollar (SGD)", 9, locked: true),
+            V(109, "SystemAdmin", "CURRENCY", "CHF", "Swiss Franc (CHF)", 10, locked: true),
         };
     }
 }
