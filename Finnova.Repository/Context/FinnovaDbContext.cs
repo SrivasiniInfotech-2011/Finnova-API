@@ -21,6 +21,24 @@ public class FinnovaDbContext : DbContext
     public DbSet<NumberingSchemeAuditEntry> NumberingSchemeAuditEntries => Set<NumberingSchemeAuditEntry>();
     public DbSet<Court> Courts => Set<Court>();
     public DbSet<CourtAuditEntry> CourtAuditEntries => Set<CourtAuditEntry>();
+    // ---- Debt collection (FINNOVA-29) ----
+    public DbSet<AgingBucketConfig> AgingBucketConfigs => Set<AgingBucketConfig>();
+    public DbSet<AgingDaySlab> AgingDaySlabs => Set<AgingDaySlab>();
+    public DbSet<AgingValueSlab> AgingValueSlabs => Set<AgingValueSlab>();
+    public DbSet<DebtCollectorMaster> DebtCollectorMasters => Set<DebtCollectorMaster>();
+    public DbSet<DebtCollectorTarget> DebtCollectorTargets => Set<DebtCollectorTarget>();
+    public DbSet<DebtCollectorAuditEntry> DebtCollectorAuditEntries => Set<DebtCollectorAuditEntry>();
+    public DbSet<DebtCollectorAllocationRule> DebtCollectorAllocationRules => Set<DebtCollectorAllocationRule>();
+    public DbSet<DebtCollectorRuleAuditEntry> DebtCollectorRuleAuditEntries => Set<DebtCollectorRuleAuditEntry>();
+    public DbSet<DebtCollectorAssignment> DebtCollectorAssignments => Set<DebtCollectorAssignment>();
+    public DbSet<DebtCollectorAssignmentHistory> DebtCollectorAssignmentHistory => Set<DebtCollectorAssignmentHistory>();
+    public DbSet<DebtCollectorAssignmentRun> DebtCollectorAssignmentRuns => Set<DebtCollectorAssignmentRun>();
+    public DbSet<DebtCollectorDueTransfer> DebtCollectorDueTransfers => Set<DebtCollectorDueTransfer>();
+    public DbSet<DebtCollectorDiary> DebtCollectorDiaries => Set<DebtCollectorDiary>();
+    public DbSet<DebtCollectorRemark> DebtCollectorRemarks => Set<DebtCollectorRemark>();
+    public DbSet<DebtCollectorRemarkEvent> DebtCollectorRemarkEvents => Set<DebtCollectorRemarkEvent>();
+    public DbSet<DebtCollectorRemarkEdit> DebtCollectorRemarkEdits => Set<DebtCollectorRemarkEdit>();
+    public DbSet<DebtCollectorRemarkImage> DebtCollectorRemarkImages => Set<DebtCollectorRemarkImage>();
     public DbSet<EntityMaster> Entities => Set<EntityMaster>();
     public DbSet<EntityAuditEntry> EntityAuditEntries => Set<EntityAuditEntry>();
     public DbSet<UserAccount> UserAccounts => Set<UserAccount>();
@@ -121,6 +139,14 @@ public class FinnovaDbContext : DbContext
     public DbSet<RoutingSnapshot> RoutingSnapshots => Set<RoutingSnapshot>();
     public DbSet<ChallanAuditEntry> ChallanAuditEntries => Set<ChallanAuditEntry>();
     public DbSet<ChallanGenerationIdempotency> ChallanGenerationIdempotencies => Set<ChallanGenerationIdempotency>();
+    // ---- Collections reports (FINNOVA-73) ----
+    public DbSet<OdSnapshot> OdSnapshots => Set<OdSnapshot>();
+    public DbSet<OdSnapshotRow> OdSnapshotRows => Set<OdSnapshotRow>();
+    public DbSet<ChequeReturnEvent> ChequeReturnEvents => Set<ChequeReturnEvent>();
+    public DbSet<ReportSchedule> ReportSchedules => Set<ReportSchedule>();
+    public DbSet<ReportScheduleRun> ReportScheduleRuns => Set<ReportScheduleRun>();
+    public DbSet<ReportScheduleRunFile> ReportScheduleRunFiles => Set<ReportScheduleRunFile>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);

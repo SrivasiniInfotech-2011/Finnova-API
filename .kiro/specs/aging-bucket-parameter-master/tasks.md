@@ -11,6 +11,8 @@ dotnet ef migrations add AddAgingBucketMaster --project Finnova.Repository --sta
 dotnet ef database update --project Finnova.Repository --startup-project Finnova.SystemAdminService
 ```
 
+> **Implementation status (2026-12-06):** UI implemented in Finnova-UI on branch `feature/FINNOVA-29-debt-collection` (repo naming: `*.model.ts`, `interfaces/*.interface.ts`, `mock/*.mock.ts`, `real/*.real.ts`). API implemented on branch `feature/FINNOVA-29-debt-collection` together with `debt-collector-master`, `debt-collector-auto-assignment` and `debt-collector-dues-reassignment`, with one EF migration `AddDebtCollectionFeatures` (idempotent SQL in `docs/DebtCollection/AddDebtCollectionFeatures.sql`). Where the code in the repository differs from a block below, **the repository is authoritative**. Fixes made while implementing: scope repair (LOB/Branch per configuration, `AgingBucketResolver`, `AgingBucketOptions`, `GET current` and `GET settings`), day slab `Description`, version unique index without NULL filter.
+
 ## Tasks
 
 - [ ] 1. Backend domain: enums and entities

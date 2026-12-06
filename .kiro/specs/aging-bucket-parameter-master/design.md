@@ -6,6 +6,14 @@ A versioned, global configuration of **day slabs** and **value slabs**. A publis
 
 Hosted in `Finnova.SystemAdminService` (route `api/aging-bucket`), reached via the gateway alias `/api/ua/api/aging-bucket/**`.
 
+## Repair (FRS scope)
+
+The FRS (section 5.4.1) defines buckets per Company, LOB, Branch, or LOB and Branch, with one logic for all records. The configuration therefore carries `LineOfBusinessId` and `BranchId` (null = all), versions and the Current flag are per scope, and `AgingBucketResolver` picks the most specific Current scope for an account. Each day slab now has a Description (FRS 5.5). The scope mode is the `AgingBucket:ScopeMode` setting (default `Company`).
+
+Indexes: `(LineOfBusinessId, BranchId, VersionNumber)` unique with no NULL filter (SQL Server treats NULLs as equal, so company-level rows are protected too), and `(LineOfBusinessId, BranchId)` unique where `IsCurrent = 1`.
+
+Endpoints add `GET /api/aging-bucket/current` (every scope) and `GET /api/aging-bucket/settings` (scope mode); the other endpoints take optional `lineOfBusinessId` and `branchId` query parameters, and `PUT` takes them in the body.
+
 ## Reused vs New
 
 | Reused | New |

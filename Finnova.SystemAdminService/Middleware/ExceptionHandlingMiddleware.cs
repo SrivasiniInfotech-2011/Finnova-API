@@ -77,6 +77,17 @@ public class ExceptionHandlingMiddleware
             var fallbackCustomerCode = isCustomer ? CustomerErrorCodes.Unexpected : fallbackDocumentCode;
             var validationIdentityCode = isIdentityVerification ? "ERR-IVF-400" : validationCustomerCode;
             var fallbackIdentityCode = isIdentityVerification ? "ERR-IVF-500" : fallbackCustomerCode;
+
+            // ---- Debt collection (FINNOVA-29): path-scoped validation and fallback codes ----
+            var path = ctx.Request.Path;
+            var (validationCollectionsCode, fallbackCollectionsCode) =
+                path.StartsWithSegments("/api/aging-bucket", StringComparison.OrdinalIgnoreCase) ? ("ERR-AGB-400", "ERR-AGB-500")
+                : path.StartsWithSegments("/api/debt-collector-assignment", StringComparison.OrdinalIgnoreCase) ? ("ERR-DCA-400", "ERR-DCA-500")
+                : path.StartsWithSegments("/api/debt-collector-master", StringComparison.OrdinalIgnoreCase) ? ("ERR-DCM-400", "ERR-DCM-500")
+                : path.StartsWithSegments("/api/debt-collector-transfer", StringComparison.OrdinalIgnoreCase) ? ("ERR-DCT-400", "ERR-DCT-500")
+                : path.StartsWithSegments("/api/debt-collector-diary", StringComparison.OrdinalIgnoreCase) ? ("ERR-DCD-400", "ERR-DCD-500")
+                : path.StartsWithSegments("/api/collections-reports", StringComparison.OrdinalIgnoreCase) ? ("ERR-CRP-400", "ERR-CRP-500")
+                : (validationIdentityCode, fallbackIdentityCode);
             var (status, code, detail) = ex switch
             {
                 // ---- existing lookup branch (unchanged) ----
@@ -203,9 +214,33 @@ public class ExceptionHandlingMiddleware
                 ChallanProcessingConfigurationException challanConfiguration => (StatusCodes.Status422UnprocessableEntity, challanConfiguration.Code, challanConfiguration.Message),
                 ChallanProcessingDependencyException challanDependency => (StatusCodes.Status503ServiceUnavailable, challanDependency.Code, challanDependency.Message),
 
+                // ---- Debt collection (typed, no message sniffing) ----
+                AgingBucketNotConfiguredException => (404, "ERR-AGB-404", ex.Message),
+                AgingBucketVersionNotFoundException => (404, "ERR-AGB-404", ex.Message),
+                AgingBucketConcurrencyException => (409, "ERR-AGB-409", ex.Message),
+                DebtCollectionNotFoundException => (404, "ERR-DCA-404", ex.Message),
+                DebtCollectionConflictException => (409, "ERR-DCA-409", ex.Message),
+                DebtCollectionValidationException => (400, "ERR-DCA-400", ex.Message),
+                DebtCollectorMasterNotFoundException => (404, "ERR-DCM-404", ex.Message),
+                DebtCollectorMasterConflictException => (409, "ERR-DCM-409", ex.Message),
+                DebtCollectorMasterValidationException => (400, "ERR-DCM-400", ex.Message),
+                DueTransferNotFoundException => (404, "ERR-DCT-404", ex.Message),
+                DueTransferConflictException => (409, "ERR-DCT-409", ex.Message),
+                DueTransferValidationException => (400, "ERR-DCT-400", ex.Message),
+                DebtCollectorDiaryNotFoundException => (404, "ERR-DCD-404", ex.Message),
+                DebtCollectorDiaryConflictException => (409, "ERR-DCD-409", ex.Message),
+                DebtCollectorDiaryValidationException => (400, "ERR-DCD-400", ex.Message),
+                DebtCollectorDiaryForbiddenException => (403, "ERR-DCD-403", ex.Message),
+                DebtCollectorDiaryNumberingException => (503, "ERR-DCD-503", ex.Message),
+                DebtCollectorDiaryStorageException => (503, "ERR-DCD-503", ex.Message),
+
+            CollectionsReportNotFoundException => (404, "ERR-CRP-404", ex.Message),
+            CollectionsReportConflictException => (409, "ERR-CRP-409", ex.Message),
+            CollectionsReportValidationException => (400, "ERR-CRP-400", ex.Message),
+
                 // ---- shared: validation failures and unhandled fallback (path-scoped code) ----
-                FluentValidation.ValidationException v => (StatusCodes.Status400BadRequest, validationIdentityCode, v.Message),
-                _ => (StatusCodes.Status500InternalServerError, fallbackIdentityCode, "Unexpected error.")
+                FluentValidation.ValidationException v => (StatusCodes.Status400BadRequest, validationCollectionsCode, v.Message),
+                _ => (StatusCodes.Status500InternalServerError, fallbackCollectionsCode, "Unexpected error.")
 
             };
 

@@ -476,6 +476,117 @@ namespace Finnova.Repository.Migrations
                     b.ToTable("advance_account_allocations", (string)null);
                 });
 
+            modelBuilder.Entity("Finnova.Models.Domain.Entities.AgingBucketConfig", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("BranchId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<bool>("IsCurrent")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid?>("LineOfBusinessId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Remarks")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int>("VersionNumber")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LineOfBusinessId", "BranchId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_aging_bucket_configs_current_scope")
+                        .HasFilter("[IsCurrent] = 1");
+
+                    b.HasIndex("LineOfBusinessId", "BranchId", "VersionNumber")
+                        .IsUnique();
+
+                    b.ToTable("aging_bucket_configs", (string)null);
+                });
+
+            modelBuilder.Entity("Finnova.Models.Domain.Entities.AgingDaySlab", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Category")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<Guid>("ConfigId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<int>("FromDay")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ToDay")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ConfigId", "Code")
+                        .IsUnique();
+
+                    b.ToTable("aging_day_slabs", (string)null);
+                });
+
+            modelBuilder.Entity("Finnova.Models.Domain.Entities.AgingValueSlab", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ConfigId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<long>("FromValue")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("Severity")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("int");
+
+                    b.Property<long?>("ToValue")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ConfigId", "Severity")
+                        .IsUnique();
+
+                    b.ToTable("aging_value_slabs", (string)null);
+                });
+
             modelBuilder.Entity("Finnova.Models.Domain.Entities.AppRole", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1940,6 +2051,104 @@ namespace Finnova.Repository.Migrations
                     b.ToTable("challan_rule_set_idempotencies", (string)null);
                 });
 
+            modelBuilder.Entity("Finnova.Models.Domain.Entities.ChequeReturnEvent", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("AccountNumber")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<decimal>("Amount")
+                        .HasColumnType("decimal(19,2)");
+
+                    b.Property<Guid>("BranchId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("CustomerCode")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<Guid>("CustomerId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("CustomerName")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<Guid?>("DebtCollectorId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("DraweeBankId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("DraweeBankName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateOnly>("InstrumentDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("InstrumentNo")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<Guid>("LineOfBusinessId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ReasonCode")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("ReceiptDocNo")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<Guid>("ReceiptId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("RecordedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("RecordedBy")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Remarks")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<DateOnly>("ReturnDate")
+                        .HasColumnType("date");
+
+                    b.Property<int>("ReturnSequence")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ReceiptId", "ReturnDate")
+                        .IsUnique();
+
+                    b.HasIndex("AccountId", "InstrumentNo", "DraweeBankId");
+
+                    b.HasIndex("ReturnDate", "LineOfBusinessId", "BranchId");
+
+                    b.ToTable("cheque_return_events", (string)null);
+                });
+
             modelBuilder.Entity("Finnova.Models.Domain.Entities.ClassCode", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2531,6 +2740,893 @@ namespace Finnova.Repository.Migrations
                         .HasFilter("[AccountNumber] IS NOT NULL");
 
                     b.ToTable("CustomerTrackEntries", (string)null);
+                });
+
+            modelBuilder.Entity("Finnova.Models.Domain.Entities.DebtCollectorAllocationRule", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("BranchId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("DaySlabCode")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<Guid>("DebtCollectorId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid?>("LineOfBusinessId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int?>("MaxActiveAccounts")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Priority")
+                        .HasColumnType("int");
+
+                    b.Property<Guid?>("RegionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int?>("Severity")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("UpdatedBy")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique();
+
+                    b.HasIndex("DaySlabCode", "IsActive");
+
+                    b.HasIndex("DebtCollectorId", "DaySlabCode", "Severity", "LineOfBusinessId", "BranchId", "RegionId")
+                        .IsUnique();
+
+                    b.ToTable("debt_collector_allocation_rules", (string)null);
+                });
+
+            modelBuilder.Entity("Finnova.Models.Domain.Entities.DebtCollectorAssignment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("AssignedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("AssignedBy")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<Guid?>("AssignmentRunId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("BranchId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("BucketConfigVersion")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("CategoryOverride")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("CustomerId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("DaySlabCode")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<Guid>("DebtCollectorId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("DemandPeriodMonth")
+                        .HasColumnType("int");
+
+                    b.Property<int>("DemandPeriodYear")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("LineOfBusinessId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("OverdueAmount")
+                        .HasColumnType("decimal(19,2)");
+
+                    b.Property<int>("OverdueDays")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("ReleasedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("RuleId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Severity")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Source")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AccountId")
+                        .IsUnique()
+                        .HasFilter("[Status] = 0");
+
+                    b.HasIndex("DebtCollectorId", "Status");
+
+                    b.HasIndex("LineOfBusinessId", "BranchId", "Status");
+
+                    b.ToTable("debt_collector_assignments", (string)null);
+                });
+
+            modelBuilder.Entity("Finnova.Models.Domain.Entities.DebtCollectorAssignmentHistory", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Action")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ActorId")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<Guid?>("AssignmentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("DaySlabCode")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<DateOnly?>("EffectiveDate")
+                        .HasColumnType("date");
+
+                    b.Property<Guid?>("NewDebtCollectorId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("OccurredAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal?>("OverdueAmount")
+                        .HasColumnType("decimal(19,2)");
+
+                    b.Property<int?>("OverdueDays")
+                        .HasColumnType("int");
+
+                    b.Property<Guid?>("PreviousDebtCollectorId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ReasonCode")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<string>("Remarks")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<Guid?>("RunId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Source")
+                        .HasColumnType("int");
+
+                    b.Property<Guid?>("TransferId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TransferId");
+
+                    b.HasIndex("AccountId", "OccurredAtUtc");
+
+                    b.HasIndex("RunId", "Action");
+
+                    b.ToTable("debt_collector_assignment_history", (string)null);
+                });
+
+            modelBuilder.Entity("Finnova.Models.Domain.Entities.DebtCollectorAssignmentRun", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ActorId")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateOnly>("AsOfDate")
+                        .HasColumnType("date");
+
+                    b.Property<int>("Assigned")
+                        .HasColumnType("int");
+
+                    b.Property<Guid?>("BranchId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("BucketConfigVersion")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("CompletedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CorrelationId")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("DemandSourceKey")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<int>("Evaluated")
+                        .HasColumnType("int");
+
+                    b.Property<string>("FailureReason")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<string>("IdempotencyKey")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<Guid>("LineOfBusinessId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("PeriodMonth")
+                        .HasColumnType("int");
+
+                    b.Property<int>("PeriodYear")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Reassigned")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Released")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("StartedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Trigger")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Unassigned")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Unchanged")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("IdempotencyKey")
+                        .IsUnique();
+
+                    b.HasIndex("LineOfBusinessId", "StartedAtUtc");
+
+                    b.ToTable("debt_collector_assignment_runs", (string)null);
+                });
+
+            modelBuilder.Entity("Finnova.Models.Domain.Entities.DebtCollectorAuditEntry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Action")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("ChangedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ChangedBy")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<Guid>("CollectorId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("NewValues")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("OldValues")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("Summary")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CollectorId", "ChangedAtUtc");
+
+                    b.ToTable("debt_collector_master_audit", (string)null);
+                });
+
+            modelBuilder.Entity("Finnova.Models.Domain.Entities.DebtCollectorDiary", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("AccountNumber")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<Guid?>("BranchId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("CreatedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("CustomerName")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<string>("DiaryNumber")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("LastRemarkSequence")
+                        .HasColumnType("int");
+
+                    b.Property<Guid?>("LineOfBusinessId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AccountId")
+                        .IsUnique();
+
+                    b.HasIndex("AccountNumber");
+
+                    b.HasIndex("DiaryNumber")
+                        .IsUnique();
+
+                    b.ToTable("debt_collector_diaries", (string)null);
+                });
+
+            modelBuilder.Entity("Finnova.Models.Domain.Entities.DebtCollectorDueTransfer", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("AccountCount")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ActorId")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<Guid?>("BranchId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("CorrelationId")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("DemandPeriodMonth")
+                        .HasColumnType("int");
+
+                    b.Property<int>("DemandPeriodYear")
+                        .HasColumnType("int");
+
+                    b.Property<DateOnly>("EffectiveDate")
+                        .HasColumnType("date");
+
+                    b.Property<Guid>("FromDebtCollectorId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("IdempotencyKey")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<Guid>("LineOfBusinessId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Remarks")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int?>("ToCategory")
+                        .HasColumnType("int");
+
+                    b.Property<Guid?>("ToDebtCollectorId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("TotalAmount")
+                        .HasColumnType("decimal(19,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FromDebtCollectorId");
+
+                    b.HasIndex("IdempotencyKey")
+                        .IsUnique();
+
+                    b.HasIndex("ToDebtCollectorId");
+
+                    b.HasIndex("LineOfBusinessId", "CreatedAtUtc");
+
+                    b.ToTable("debt_collector_due_transfers", (string)null);
+                });
+
+            modelBuilder.Entity("Finnova.Models.Domain.Entities.DebtCollectorMaster", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Address")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<Guid?>("BranchId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.Property<int>("CollectorType")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<Guid>("EntityId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid?>("LineOfBusinessId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<Guid?>("NextLevelUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("SuperLevelUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("UpdatedBy")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<Guid?>("UserAccountId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique();
+
+                    b.HasIndex("EntityId");
+
+                    b.HasIndex("UserAccountId")
+                        .IsUnique()
+                        .HasFilter("[UserAccountId] IS NOT NULL");
+
+                    b.HasIndex("LineOfBusinessId", "BranchId", "IsActive");
+
+                    b.ToTable("debt_collector_masters", (string)null);
+                });
+
+            modelBuilder.Entity("Finnova.Models.Domain.Entities.DebtCollectorRemark", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ActionType")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<Guid?>("AssignedBranchId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("AssignedUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ChequeNumber")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<DateTime?>("ClosedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("ClosedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Comments")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("DiaryId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("IdempotencyKey")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateOnly?>("NextActionDate")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly?>("NextActionEndDate")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly?>("NextActionStartDate")
+                        .HasColumnType("date");
+
+                    b.Property<Guid?>("ParentRemarkId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ReferenceNumber")
+                        .IsRequired()
+                        .HasMaxLength(110)
+                        .HasColumnType("nvarchar(110)");
+
+                    b.Property<string>("RemarkSubType")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("RemarkType")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<Guid>("SenderUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Sequence")
+                        .HasColumnType("int");
+
+                    b.Property<string>("TaskStatus")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Visibility")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AccountId");
+
+                    b.HasIndex("ReferenceNumber")
+                        .IsUnique();
+
+                    b.HasIndex("DiaryId", "Sequence")
+                        .IsUnique();
+
+                    b.HasIndex("SenderUserId", "CreatedAtUtc");
+
+                    b.HasIndex("SenderUserId", "IdempotencyKey")
+                        .IsUnique()
+                        .HasFilter("[IdempotencyKey] IS NOT NULL");
+
+                    b.HasIndex("AssignedUserId", "TaskStatus", "NextActionDate");
+
+                    b.ToTable("debt_collector_remarks", (string)null);
+                });
+
+            modelBuilder.Entity("Finnova.Models.Domain.Entities.DebtCollectorRemarkEdit", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("DiaryId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("EditedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("EditorUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("NewValuesJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("OldValuesJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<Guid>("RemarkId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DiaryId");
+
+                    b.HasIndex("RemarkId", "EditedAtUtc");
+
+                    b.ToTable("debt_collector_remark_edits", (string)null);
+                });
+
+            modelBuilder.Entity("Finnova.Models.Domain.Entities.DebtCollectorRemarkEvent", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ActorUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("DiaryId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("EventType")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<Guid?>("FromUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTime>("OccurredAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("RemarkId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("ToUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DiaryId");
+
+                    b.HasIndex("RemarkId", "OccurredAtUtc");
+
+                    b.ToTable("debt_collector_remark_events", (string)null);
+                });
+
+            modelBuilder.Entity("Finnova.Models.Domain.Entities.DebtCollectorRemarkImage", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ContentHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<DateTime?>("DeletedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("DeletedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("DiaryId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid>("RemarkId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<long>("SizeBytes")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("StorageKey")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<DateTime>("UploadedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("UploadedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DiaryId");
+
+                    b.HasIndex("RemarkId", "IsDeleted");
+
+                    b.ToTable("debt_collector_remark_images", (string)null);
+                });
+
+            modelBuilder.Entity("Finnova.Models.Domain.Entities.DebtCollectorRuleAuditEntry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Action")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("ChangedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ChangedBy")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("NewValues")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("OldValues")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<Guid>("RuleId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Summary")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RuleId", "ChangedAtUtc");
+
+                    b.ToTable("debt_collector_rule_audit", (string)null);
+                });
+
+            modelBuilder.Entity("Finnova.Models.Domain.Entities.DebtCollectorTarget", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("CollectorId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("CommissionPercent")
+                        .HasColumnType("decimal(5,2)");
+
+                    b.Property<Guid?>("LineOfBusinessId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Period")
+                        .HasColumnType("int");
+
+                    b.Property<decimal?>("SpecialCommissionPercent")
+                        .HasColumnType("decimal(5,2)");
+
+                    b.Property<decimal>("TargetAmount")
+                        .HasColumnType("decimal(19,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CollectorId", "LineOfBusinessId", "Period")
+                        .IsUnique();
+
+                    b.ToTable("debt_collector_targets", (string)null);
                 });
 
             modelBuilder.Entity("Finnova.Models.Domain.Entities.DemandAuditEntry", b =>
@@ -4702,6 +5798,266 @@ namespace Finnova.Repository.Migrations
                     b.HasData(
                         new
                         {
+                            Id = new Guid("00000000-0000-0000-0001-000000000200"),
+                            Code = "CRS",
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 1,
+                            IsActive = true,
+                            IsSystemLocked = false,
+                            LookupType = "DIARY_REMARK_TYPE",
+                            Module = "Collections",
+                            UpdatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Value = "CRS"
+                        },
+                        new
+                        {
+                            Id = new Guid("00000000-0000-0000-0001-000000000210"),
+                            Code = "CRS.Query",
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 1,
+                            IsActive = true,
+                            IsSystemLocked = false,
+                            LookupType = "DIARY_REMARK_SUBTYPE",
+                            Module = "Collections",
+                            UpdatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Value = "Query"
+                        },
+                        new
+                        {
+                            Id = new Guid("00000000-0000-0000-0001-000000000211"),
+                            Code = "CRS.Complaint",
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 2,
+                            IsActive = true,
+                            IsSystemLocked = false,
+                            LookupType = "DIARY_REMARK_SUBTYPE",
+                            Module = "Collections",
+                            UpdatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Value = "Complaint"
+                        },
+                        new
+                        {
+                            Id = new Guid("00000000-0000-0000-0001-000000000212"),
+                            Code = "CRS.Request",
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 3,
+                            IsActive = true,
+                            IsSystemLocked = false,
+                            LookupType = "DIARY_REMARK_SUBTYPE",
+                            Module = "Collections",
+                            UpdatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Value = "Request"
+                        },
+                        new
+                        {
+                            Id = new Guid("00000000-0000-0000-0001-000000000213"),
+                            Code = "CRS.Other",
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 4,
+                            IsActive = true,
+                            IsSystemLocked = false,
+                            LookupType = "DIARY_REMARK_SUBTYPE",
+                            Module = "Collections",
+                            UpdatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Value = "Other"
+                        },
+                        new
+                        {
+                            Id = new Guid("00000000-0000-0000-0001-000000000201"),
+                            Code = "Collections",
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 2,
+                            IsActive = true,
+                            IsSystemLocked = false,
+                            LookupType = "DIARY_REMARK_TYPE",
+                            Module = "Collections",
+                            UpdatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Value = "Collections"
+                        },
+                        new
+                        {
+                            Id = new Guid("00000000-0000-0000-0001-000000000214"),
+                            Code = "Collections.PTP",
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 1,
+                            IsActive = true,
+                            IsSystemLocked = false,
+                            LookupType = "DIARY_REMARK_SUBTYPE",
+                            Module = "Collections",
+                            UpdatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Value = "PTP"
+                        },
+                        new
+                        {
+                            Id = new Guid("00000000-0000-0000-0001-000000000215"),
+                            Code = "Collections.Call",
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 2,
+                            IsActive = true,
+                            IsSystemLocked = false,
+                            LookupType = "DIARY_REMARK_SUBTYPE",
+                            Module = "Collections",
+                            UpdatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Value = "Call"
+                        },
+                        new
+                        {
+                            Id = new Guid("00000000-0000-0000-0001-000000000216"),
+                            Code = "Collections.Visit",
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 3,
+                            IsActive = true,
+                            IsSystemLocked = false,
+                            LookupType = "DIARY_REMARK_SUBTYPE",
+                            Module = "Collections",
+                            UpdatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Value = "Visit"
+                        },
+                        new
+                        {
+                            Id = new Guid("00000000-0000-0000-0001-000000000217"),
+                            Code = "Collections.Notice",
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 4,
+                            IsActive = true,
+                            IsSystemLocked = false,
+                            LookupType = "DIARY_REMARK_SUBTYPE",
+                            Module = "Collections",
+                            UpdatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Value = "Notice"
+                        },
+                        new
+                        {
+                            Id = new Guid("00000000-0000-0000-0001-000000000218"),
+                            Code = "Collections.Dispute",
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 5,
+                            IsActive = true,
+                            IsSystemLocked = false,
+                            LookupType = "DIARY_REMARK_SUBTYPE",
+                            Module = "Collections",
+                            UpdatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Value = "Dispute"
+                        },
+                        new
+                        {
+                            Id = new Guid("00000000-0000-0000-0001-000000000219"),
+                            Code = "Collections.Other",
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 6,
+                            IsActive = true,
+                            IsSystemLocked = false,
+                            LookupType = "DIARY_REMARK_SUBTYPE",
+                            Module = "Collections",
+                            UpdatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Value = "Other"
+                        },
+                        new
+                        {
+                            Id = new Guid("00000000-0000-0000-0001-000000000202"),
+                            Code = "Delinquency",
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 3,
+                            IsActive = true,
+                            IsSystemLocked = false,
+                            LookupType = "DIARY_REMARK_TYPE",
+                            Module = "Collections",
+                            UpdatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Value = "Delinquency"
+                        },
+                        new
+                        {
+                            Id = new Guid("00000000-0000-0000-0001-000000000220"),
+                            Code = "Delinquency.Skip",
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 1,
+                            IsActive = true,
+                            IsSystemLocked = false,
+                            LookupType = "DIARY_REMARK_SUBTYPE",
+                            Module = "Collections",
+                            UpdatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Value = "Skip"
+                        },
+                        new
+                        {
+                            Id = new Guid("00000000-0000-0000-0001-000000000221"),
+                            Code = "Delinquency.Repossession",
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 2,
+                            IsActive = true,
+                            IsSystemLocked = false,
+                            LookupType = "DIARY_REMARK_SUBTYPE",
+                            Module = "Collections",
+                            UpdatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Value = "Repossession"
+                        },
+                        new
+                        {
+                            Id = new Guid("00000000-0000-0000-0001-000000000222"),
+                            Code = "Delinquency.Legal",
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 3,
+                            IsActive = true,
+                            IsSystemLocked = false,
+                            LookupType = "DIARY_REMARK_SUBTYPE",
+                            Module = "Collections",
+                            UpdatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Value = "Legal"
+                        },
+                        new
+                        {
+                            Id = new Guid("00000000-0000-0000-0001-000000000223"),
+                            Code = "Delinquency.Other",
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 4,
+                            IsActive = true,
+                            IsSystemLocked = false,
+                            LookupType = "DIARY_REMARK_SUBTYPE",
+                            Module = "Collections",
+                            UpdatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Value = "Other"
+                        },
+                        new
+                        {
+                            Id = new Guid("00000000-0000-0000-0001-000000000203"),
+                            Code = "General",
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 4,
+                            IsActive = true,
+                            IsSystemLocked = false,
+                            LookupType = "DIARY_REMARK_TYPE",
+                            Module = "Collections",
+                            UpdatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Value = "General"
+                        },
+                        new
+                        {
+                            Id = new Guid("00000000-0000-0000-0001-000000000224"),
+                            Code = "General.Information",
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 1,
+                            IsActive = true,
+                            IsSystemLocked = false,
+                            LookupType = "DIARY_REMARK_SUBTYPE",
+                            Module = "Collections",
+                            UpdatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Value = "Information"
+                        },
+                        new
+                        {
+                            Id = new Guid("00000000-0000-0000-0001-000000000225"),
+                            Code = "General.Other",
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 2,
+                            IsActive = true,
+                            IsSystemLocked = false,
+                            LookupType = "DIARY_REMARK_SUBTYPE",
+                            Module = "Collections",
+                            UpdatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Value = "Other"
+                        },
+                        new
+                        {
                             Id = new Guid("00000000-0000-0000-0001-000000000001"),
                             Code = "DEBIT",
                             CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
@@ -5340,6 +6696,114 @@ namespace Finnova.Repository.Migrations
                     b.HasIndex("SchemeId", "ChangedAtUtc");
 
                     b.ToTable("numbering_scheme_audit_entries", (string)null);
+                });
+
+            modelBuilder.Entity("Finnova.Models.Domain.Entities.OdSnapshot", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("AccountCount")
+                        .HasColumnType("int");
+
+                    b.Property<DateOnly>("AsOfDate")
+                        .HasColumnType("date");
+
+                    b.Property<DateTime>("BuiltAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("BuiltBy")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("DemandSourceKey")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<bool>("IsComplete")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid>("LineOfBusinessId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("PeriodMonth")
+                        .HasColumnType("int");
+
+                    b.Property<int>("PeriodYear")
+                        .HasColumnType("int");
+
+                    b.Property<DateOnly>("RunDate")
+                        .HasColumnType("date");
+
+                    b.Property<decimal>("TotalOverdue")
+                        .HasColumnType("decimal(19,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LineOfBusinessId", "AsOfDate");
+
+                    b.HasIndex("LineOfBusinessId", "PeriodYear", "PeriodMonth")
+                        .IsUnique();
+
+                    b.ToTable("collections_od_snapshots", (string)null);
+                });
+
+            modelBuilder.Entity("Finnova.Models.Domain.Entities.OdSnapshotRow", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("AccountNumber")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<Guid>("BranchId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("CurrentDue")
+                        .HasColumnType("decimal(19,2)");
+
+                    b.Property<Guid>("CustomerId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("CustomerName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<Guid>("LineOfBusinessId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("Odi")
+                        .HasColumnType("decimal(19,2)");
+
+                    b.Property<decimal>("OtherCharges")
+                        .HasColumnType("decimal(19,2)");
+
+                    b.Property<decimal>("OverdueAmount")
+                        .HasColumnType("decimal(19,2)");
+
+                    b.Property<DateOnly>("OverdueSinceDate")
+                        .HasColumnType("date");
+
+                    b.Property<Guid>("SnapshotId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AccountId");
+
+                    b.HasIndex("SnapshotId", "BranchId");
+
+                    b.ToTable("collections_od_snapshot_rows", (string)null);
                 });
 
             modelBuilder.Entity("Finnova.Models.Domain.Entities.Organization", b =>
@@ -6481,6 +7945,179 @@ namespace Finnova.Repository.Migrations
                     b.ToTable("receipt_lines", (string)null);
                 });
 
+            modelBuilder.Entity("Finnova.Models.Domain.Entities.ReportSchedule", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("DatePreset")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("FiltersJson")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<int>("Formats")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Frequency")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("LastRunUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("LastStatus")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime?>("NextRunUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ReportKey")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<DateOnly>("StartDate")
+                        .HasColumnType("date");
+
+                    b.Property<TimeOnly>("TimeOfDay")
+                        .HasColumnType("time");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("UpdatedBy")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.HasIndex("IsActive", "NextRunUtc");
+
+                    b.ToTable("report_schedules", (string)null);
+                });
+
+            modelBuilder.Entity("Finnova.Models.Domain.Entities.ReportScheduleRun", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Actor")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime?>("CompletedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("FailureReason")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<string>("Formats")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<int>("RowCount")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("ScheduleId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("ScheduledForUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("StartedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("Trigger")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ScheduleId", "ScheduledForUtc")
+                        .IsUnique();
+
+                    b.HasIndex("ScheduleId", "StartedAtUtc");
+
+                    b.ToTable("report_schedule_runs", (string)null);
+                });
+
+            modelBuilder.Entity("Finnova.Models.Domain.Entities.ReportScheduleRunFile", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<byte[]>("Content")
+                        .IsRequired()
+                        .HasColumnType("varbinary(max)");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("Format")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<Guid>("RunId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<long>("SizeBytes")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RunId", "Format")
+                        .IsUnique();
+
+                    b.ToTable("report_schedule_run_files", (string)null);
+                });
+
             modelBuilder.Entity("Finnova.Models.Domain.Entities.RestrictionDetail", b =>
                 {
                     b.Property<Guid>("Id")
@@ -7098,6 +8735,96 @@ namespace Finnova.Repository.Migrations
                             IsActive = true,
                             Module = "Operations",
                             ProgramName = "Receipts",
+                            UpdatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("00000000-0000-0000-0001-000000000026"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayName = "Aging Bucket Master",
+                            IsActive = true,
+                            Module = "Collections",
+                            ProgramName = "AgingBucketMaster",
+                            UpdatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("00000000-0000-0000-0001-000000000027"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayName = "Debt Collector Allocation Rules",
+                            IsActive = true,
+                            Module = "Collections",
+                            ProgramName = "DebtCollectorAllocationRule",
+                            UpdatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("00000000-0000-0000-0001-000000000028"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayName = "Debt Collector Assignments",
+                            IsActive = true,
+                            Module = "Collections",
+                            ProgramName = "DebtCollectorAssignment",
+                            UpdatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("00000000-0000-0000-0001-000000000029"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayName = "Debt Collector Master",
+                            IsActive = true,
+                            Module = "Collections",
+                            ProgramName = "DebtCollectorMaster",
+                            UpdatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("00000000-0000-0000-0001-000000000030"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayName = "Debt Collector Dues Reassignment",
+                            IsActive = true,
+                            Module = "Collections",
+                            ProgramName = "DebtCollectorTransfer",
+                            UpdatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("00000000-0000-0000-0001-000000000031"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayName = "Debt Collector Diary & Remarks",
+                            IsActive = true,
+                            Module = "Collections",
+                            ProgramName = "DebtCollectorDiary",
+                            UpdatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("00000000-0000-0000-0001-000000000032"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayName = "Collections Reports",
+                            IsActive = true,
+                            Module = "Collections",
+                            ProgramName = "CollectionsReport",
+                            UpdatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("00000000-0000-0000-0001-000000000033"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayName = "Cheque Return Entry",
+                            IsActive = true,
+                            Module = "Collections",
+                            ProgramName = "ChequeReturnEntry",
+                            UpdatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("00000000-0000-0000-0001-000000000034"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayName = "Collections Report Scheduler",
+                            IsActive = true,
+                            Module = "Collections",
+                            ProgramName = "CollectionsReportSchedule",
                             UpdatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
                         });
                 });
@@ -7783,6 +9510,24 @@ namespace Finnova.Repository.Migrations
                     b.Navigation("ReceiptAppropriation");
                 });
 
+            modelBuilder.Entity("Finnova.Models.Domain.Entities.AgingDaySlab", b =>
+                {
+                    b.HasOne("Finnova.Models.Domain.Entities.AgingBucketConfig", null)
+                        .WithMany("DaySlabs")
+                        .HasForeignKey("ConfigId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Finnova.Models.Domain.Entities.AgingValueSlab", b =>
+                {
+                    b.HasOne("Finnova.Models.Domain.Entities.AgingBucketConfig", null)
+                        .WithMany("ValueSlabs")
+                        .HasForeignKey("ConfigId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Finnova.Models.Domain.Entities.ApplicationInstallment", b =>
                 {
                     b.HasOne("Finnova.Models.Domain.Entities.ApplicationSchedule", null)
@@ -7904,6 +9649,15 @@ namespace Finnova.Repository.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Finnova.Models.Domain.Entities.ChequeReturnEvent", b =>
+                {
+                    b.HasOne("Finnova.Models.Domain.Entities.Receipt", null)
+                        .WithMany()
+                        .HasForeignKey("ReceiptId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Finnova.Models.Domain.Entities.CustomerAddress", b =>
                 {
                     b.HasOne("Finnova.Models.Domain.Entities.Customer", null)
@@ -7927,6 +9681,26 @@ namespace Finnova.Repository.Migrations
                     b.HasOne("Finnova.Models.Domain.Entities.Customer", null)
                         .WithMany("Tracks")
                         .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Finnova.Models.Domain.Entities.DebtCollectorRemark", b =>
+                {
+                    b.HasOne("Finnova.Models.Domain.Entities.DebtCollectorDiary", "Diary")
+                        .WithMany("Remarks")
+                        .HasForeignKey("DiaryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Diary");
+                });
+
+            modelBuilder.Entity("Finnova.Models.Domain.Entities.DebtCollectorTarget", b =>
+                {
+                    b.HasOne("Finnova.Models.Domain.Entities.DebtCollectorMaster", null)
+                        .WithMany("Targets")
+                        .HasForeignKey("CollectorId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
@@ -8084,6 +9858,15 @@ namespace Finnova.Repository.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Finnova.Models.Domain.Entities.OdSnapshotRow", b =>
+                {
+                    b.HasOne("Finnova.Models.Domain.Entities.OdSnapshot", null)
+                        .WithMany()
+                        .HasForeignKey("SnapshotId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Finnova.Models.Domain.Entities.OrganizationNode", b =>
                 {
                     b.HasOne("Finnova.Models.Domain.Entities.OrganizationNode", null)
@@ -8165,6 +9948,24 @@ namespace Finnova.Repository.Migrations
                     b.HasOne("Finnova.Models.Domain.Entities.Receipt", null)
                         .WithMany("Lines")
                         .HasForeignKey("ReceiptId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Finnova.Models.Domain.Entities.ReportScheduleRun", b =>
+                {
+                    b.HasOne("Finnova.Models.Domain.Entities.ReportSchedule", null)
+                        .WithMany()
+                        .HasForeignKey("ScheduleId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Finnova.Models.Domain.Entities.ReportScheduleRunFile", b =>
+                {
+                    b.HasOne("Finnova.Models.Domain.Entities.ReportScheduleRun", null)
+                        .WithMany()
+                        .HasForeignKey("RunId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
@@ -8342,6 +10143,13 @@ namespace Finnova.Repository.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Finnova.Models.Domain.Entities.AgingBucketConfig", b =>
+                {
+                    b.Navigation("DaySlabs");
+
+                    b.Navigation("ValueSlabs");
+                });
+
             modelBuilder.Entity("Finnova.Models.Domain.Entities.ApplicationSchedule", b =>
                 {
                     b.Navigation("Installments");
@@ -8390,6 +10198,16 @@ namespace Finnova.Repository.Migrations
                     b.Navigation("NonIndividualDetails");
 
                     b.Navigation("Tracks");
+                });
+
+            modelBuilder.Entity("Finnova.Models.Domain.Entities.DebtCollectorDiary", b =>
+                {
+                    b.Navigation("Remarks");
+                });
+
+            modelBuilder.Entity("Finnova.Models.Domain.Entities.DebtCollectorMaster", b =>
+                {
+                    b.Navigation("Targets");
                 });
 
             modelBuilder.Entity("Finnova.Models.Domain.Entities.DemandBatch", b =>

@@ -47,7 +47,16 @@ public class ScreenProgramConfiguration : IEntityTypeConfiguration<ScreenProgram
             Seed(22, "ReceiptAppropriation", "Receipt Appropriation", seeded, "Operations"),
             Seed(23, "ReceiptProcessing", "Receipt Processing", seeded, "Operations"),
             Seed(24, "ReceiptAuthorization", "Receipt Authorization", seeded, "Operations"),
-            Seed(25, "Receipts", "Receipts", seeded, "Operations"));
+            Seed(25, "Receipts", "Receipts", seeded, "Operations"),
+            Seed(26, "AgingBucketMaster", "Aging Bucket Master", seeded, "Collections"),
+            Seed(27, "DebtCollectorAllocationRule", "Debt Collector Allocation Rules", seeded, "Collections"),
+            Seed(28, "DebtCollectorAssignment", "Debt Collector Assignments", seeded, "Collections"),
+            Seed(29, "DebtCollectorMaster", "Debt Collector Master", seeded, "Collections"),
+            Seed(30, "DebtCollectorTransfer", "Debt Collector Dues Reassignment", seeded, "Collections"),
+            Seed(31, "DebtCollectorDiary", "Debt Collector Diary & Remarks", seeded, "Collections"),
+            Seed(32, "CollectionsReport", "Collections Reports", seeded, "Collections"),
+            Seed(33, "ChequeReturnEntry", "Cheque Return Entry", seeded, "Collections"),
+            Seed(34, "CollectionsReportSchedule", "Collections Report Scheduler", seeded, "Collections"));
     }
 
     private static ScreenProgram Seed(

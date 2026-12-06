@@ -10,8 +10,10 @@ The configuration is a single global (company-wide) set, saved as an immutable, 
 
 ### Dependencies and Cross-Cutting Assumptions
 
-- **Assumption A1 (Scope):** One global configuration. No per-LOB or per-branch bucket sets. Confirm if LOB-specific buckets are needed.
+- **Assumption A1 (Scope, repaired to FRS 5.4.1/5.4.2):** A configuration belongs to one scope: **Company** (LOB and Branch blank), **LOB**, **Branch**, or **LOB and Branch**. One scope mode (`AgingBucket:ScopeMode`, default `Company`) applies to every configuration, as FRS 5.4.2 requires. Versions are numbered per scope. Consumers resolve an account's configuration in the order exact (LOB, Branch), Branch only, LOB only, Company.
 - **Assumption A2 (Whole-set save):** Create and modify are one operation, "publish a new version". There are no per-row create/update/delete endpoints.
+- **Assumption A3a (Day slab description, FRS 5.5 item 5):** Each day slab has a required English Description, max 50 characters (the FRS shows 10, which is too short for text such as `31-60 days`).
+- **Assumption A3b (Code is consistent across scopes):** A day slab code keeps one Category in every scope, so allocation rules and reports read it the same everywhere. Publish rejects a clash.
 - **Assumption A3 (Day slab code):** Each day slab has a user-supplied stable `Code` (for example `B1`, uppercase letters, digits, underscore, max 20). Downstream rules reference the code, not the row id, so rules survive new versions.
 - **Assumption A4 (Last day slab):** The last day slab need not end at 999. Any overdue day count above the last `To Day` is classified into the last slab.
 - **Assumption A5 (Value slab meaning):** Each severity row has an inclusive integer `From Value` and `To Value` (INR, whole rupees). The first starts at 0, rows are contiguous (`From` of row N+1 = `To` of row N + 1), and the `Very High` row has no upper limit. Amounts are floored to whole rupees before matching.
@@ -73,6 +75,18 @@ The configuration is a single global (company-wide) set, saved as an immutable, 
 4. THE Aging_Bucket_Service SHALL require rows to be contiguous: `From Value` of row N+1 equals `To Value` of row N plus 1.
 5. THE Aging_Bucket_Service SHALL require `To Value` greater than or equal to `From Value` for rows `Low`, `Medium`, `High`, and SHALL require the `Very High` row to have no `To Value`.
 
+### Requirement 3a: Scope (FRS 5.4.1, 5.4.2)
+
+#### Acceptance Criteria
+
+1. THE request SHALL carry an optional Line of Business and an optional Branch. Blank means all.
+2. THE Aging_Bucket_Service SHALL validate the LOB and Branch against the configured scope mode (`Company`: both blank; `Lob`: LOB only; `Branch`: Branch only; `LobBranch`: both) and SHALL reject a mismatch with HTTP 400 `ERR-AGB-400` naming the mode.
+3. WHERE LOB or Branch is supplied, THE Aging_Bucket_Service SHALL require it to exist and be active.
+4. THE Aging_Bucket_Service SHALL keep one Current version per scope and number versions per scope.
+5. IF a day slab code is already used with another Category in another scope's Current version, THEN THE Aging_Bucket_Service SHALL reject the publish.
+6. THE Aging_Bucket_Service SHALL require each day slab Description (max 50).
+7. THE Aging_Bucket_Service SHALL list the Current configuration of every scope (FRS 5.4.7 query grid) and SHALL expose the scope mode to the UI.
+
 ### Requirement 4: Query configurations
 
 **User Story:** As a Collections Supervisor, I want to see the current slabs and earlier versions.
@@ -97,6 +111,7 @@ The configuration is a single global (company-wide) set, saved as an immutable, 
 
 #### Acceptance Criteria
 
+0. THE Aging_Bucket_Service SHALL expose a pure `AgingBucketResolver` that picks the Current snapshot for an account's LOB and Branch (exact, Branch only, LOB only, Company).
 1. THE Aging_Bucket_Service SHALL expose a pure `AgingBucketSnapshot` that classifies `(overdueDays, overdueAmount)` into `DaySlabCode`, `Category`, `Severity`, and the configuration `Version`.
 2. WHEN `overdueDays` is greater than the last `To Day`, THE snapshot SHALL classify into the last day slab (Assumption A4).
 3. IF `overdueDays` is negative, THEN THE snapshot SHALL return no classification.
