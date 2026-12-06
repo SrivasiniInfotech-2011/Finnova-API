@@ -1,150 +1,139 @@
-# Debt Collector Diary & Remarks Entry
+# Requirements Document
 
 ## Introduction
 
-This specification defines the backend and frontend work for the India-only **Debt Collector Diary & Remarks Entry** feature. An authorized collections user records a diary against a loan account, optionally relates an existing receipt cheque, views server-supplied ODI and SOA information, and sends general or confidential remarks to another eligible user. The same remark is presented through sender outbox, recipient inbox, scoped query, detail, assignment/follow-up, and append-only history views.
+Debt Collection - Debt Collector Diary, Remarks Inbox/Outbox and Follow-up Scheduling (JIRA: FINNOVA-70, Epic: FINNOVA-29; FRS section 12 "Debt Collector Diary & Remarks Entry"). This spec replaces the earlier proposal, which was rejected in review (CHANGES_REQUESTED). The open decisions D1 to D13 of that draft are closed here as the Assumptions below, so no decision gate remains.
 
-The backend is in `e:\Finnova\Finnova-API` and is hosted in `Finnova.AccountsService`, because the existing `LoanAccount`, demand, receipt, user-access, and DNC code is already served there. The frontend is in `E:\Finnova\Finnova-UI\Finnova-UI` and uses React 18, TypeScript, MUI, the shared Axios instance, React hooks, `PermissionsContext`, and `useScreenPermissions`.
+A Debt Collector logs interactions with a debtor against a loan account, schedules follow-ups, and routes tasks to another branch user. Each account has one **Diary** with a **Diary Number** from Document Number Control. Each remark gets a **Remark Reference** `{DiaryNumber}-{NNN}` (for example `15557-001`, `15557-002`). Remarks are General (visible to all users with access) or Confidential (visible only to the sender and the named assignee). A remark with an action other than Remarks Only is a **task**: it appears in the assignee's Remarks Inbox and on their pending follow-ups list until it is closed or reassigned.
 
-No inspectable screenshots were available in the supplied material. The API field and lifecycle contract below is therefore an explicit proposed baseline. The exact screen labels, field order, icons, grid columns, and visual states remain an open confirmation item. No implementation task may be applied until the decision gate in `tasks.md` is accepted.
+The feature uses: `LoanAccount`, Debt Collector Master (`DebtCollectorMaster`, linked to `UserAccount`), active rows of `debt_collector_assignments` (feature `debt-collector-auto-assignment`), User Management (`UserAccount`, `UserBranchAssociation`), Location Master (branches), Document Number Control (DNC), and the stored Demand rows and receipts for the ODI and SOA views.
 
-All user-facing values, lookup values, messages, mock values, and contract names are English. The feature has no bilingual fields, Arabic/non-English data, RTL handling, translation layer, or non-India branch/date rules.
+Hosted in `Finnova.SystemAdminService` (routes `/api/debt-collector-diary`) behind `Finnova.ApiGateway`, like the other collections features (`e:\Finnova\Finnova-API`). UI in `E:\Finnova\Finnova-UI\Finnova-UI`. India-only, English-only, no RTL. Amounts in INR.
 
-## Dependencies and assumptions
+### Assumptions (decided; product owner to confirm)
 
-### Existing dependencies
-
-- JWT authentication supplies a `ClaimTypes.NameIdentifier` or `sub` claim and role claims. The controller must not accept the actor, branch scope, number, or audit actor from the body.
-- `Finnova.Repository.Context.FinnovaDbContext` is the EF context. It is not at `Finnova.Repository/FinnovaDbContext.cs`.
-- Existing pagination is `Finnova.Models.Contracts.Common.PaginatedResponse<T>` with `Data`, `Total`, `Page`, `PageSize`, and `TotalPages`.
-- Existing authorization uses role assertions and `permission` claims in `Finnova.AccountsService/Program.cs`; there is no existing `AccessScope`, `User.GetRequiredUserId()`, `User.GetAccessScope()`, or `PaginatedResult<T>` helper.
-- `LoanAccount`, `ReceiptChequeDetail`, `Demand`/billing records, `UserAccount`, `Location`, `UserBranchAssociation`, `UserAccessAssignment`, and `INumberingSchemeRepository` are existing candidates for the adapters described here.
-- Existing DNC issuance accepts `IssueNumberRequest(string DocumentType, NumberScope Scope, Guid? ScopeId)` and supports `Global`, `Company`, and `Branch` scopes. It opens its own serializable transaction; this feature does not falsely claim that the DNC sequence update and diary insert share one transaction.
-- Existing frontend permission records are resolved by `useScreenPermissions(programName)` and absent program names fail closed.
-
-### Explicit proposed baseline decisions
-
-These are visible decisions, not silent inventions. The product owner must accept or replace them before the implementation tasks are applied. If a decision changes, revise the affected contract and all dependent tasks together.
-
-| ID | Baseline used by the executable task plan | Open confirmation required before coding |
-| --- | --- | --- |
-| D1 | `LoanAccount` is authoritative. `DebtCollectorDiary.AccountId` is an FK to `LoanAccount.Id`; generic `Account` is not used. | Confirm account aggregate and display fields. |
-| D2 | Cheque links use existing `ReceiptChequeDetail` and are accepted only when the selected cheque belongs to the selected loan account through the receipt/account relationship. | Confirm receipt cheque is the collection instrument; otherwise replace the adapter and FK before task 3. |
-| D3 | ODI is read-only and comes from the existing demand/billing source. The adapter returns amount, source reference, and UTC as-of time. A missing source is a prerequisite failure for create. | Confirm exact demand/billing row and as-of rule. No client ODI amount is accepted. |
-| D4 | SOA is read-only. `ISoaLinkProvider` returns a server-approved route/reference; no arbitrary URL is accepted or stored. If no provider is configured, create is blocked. | Confirm statement route/provider and whether a reference is stored. |
-| D5 | DNC document types are `DebtCollectorDiary` and `DebtCollectorRemark`, each configured at `NumberScope.Branch` with `BranchId` as scope ID. The number is allocated on diary create and remark submit, never on drafts. Sequence gaps are allowed when DNC commits before a later owner insert fails. | Confirm document types, configured formats, branch scope, reset rule, and gap policy in DNC master data. |
-| D6 | Diary creation is atomic from the API perspective: it either returns a persisted open diary or returns an error. It has no draft state. Remark states are `Draft -> Delivered -> Read -> Closed`; submission allocates the reference number and creates the delivered inbox/outbox record in one owner transaction. | Confirm draft need and whether delivery/read/close are required. No `Submitted`, `Acknowledged`, `Cancelled`, or `Deleted` state is included in the baseline. |
-| D7 | Each remark has exactly one recipient and at most one assignee. The recipient is the inbox owner; the assignee defaults to the recipient and can be changed by an authorized modifier. | Confirm multiple recipients, groups, CC, and reassignment rules. |
-| D8 | General visibility requires normal branch/LOB/account scope. Confidential visibility requires that scope plus `BranchManager`, `Operations`, or `SystemAdmin`; sender and recipient do not bypass this rule. | Confirm confidential role inheritance. The API applies the same rule to list, detail, history, and query. |
-| D9 | Follow-up date is optional, is an India business date, cannot be before the current `Asia/Kolkata` date, and has a 1,000-character optional note. A past date is rejected. No reminder worker or overdue state is added. | Confirm timezone/business-calendar and reminder needs. |
-| D10 | History is append-only, newest first, page size 1–100, retained with the owner records, and cannot be exported by this feature. History contains action/status/actor/time and safe IDs, never remark text or sensitive source payloads. | Confirm retention/export requirements. |
-| D11 | `ClientRequestId` is required for diary create and remark submit, is 1–100 characters, and is stored with actor, operation, SHA-256 payload hash, owner ID, and response JSON for 90 days. Same actor/operation/key plus same hash returns the original response; a different hash returns conflict. | Confirm retention and whether clients can omit the key. The baseline does not permit omission. |
-| D12 | Backend routes are under `/api/debt-collector-diary`; the UI gateway alias is `/api/ua/api/debt-collector-diary/**`; host is `Finnova.AccountsService`. | Confirm route and host ownership. |
-| D13 | UI permission keys are `DebtCollectorDiary` (create/modify/query) and `DebtCollectorRemarks` (create/modify/query). The API still enforces role policy and scope. A missing UI catalog row hides the route/actions. | Seed/confirm these exact `ProgramAccessCatalog.ProgramName` values before enabling navigation. |
-
-### Open screenshot and product questions
-
-- Confirm exact screen names, labels, field order, tabs, button captions, required markers, grid columns, and detail layout from the ticket screenshots.
-- Confirm whether diary entry and remark entry are one screen or two linked screens. The API remains independent of that presentation choice.
-- Confirm whether the SOA action opens a same-origin route or downloads a resource. The provider contract forbids arbitrary client URLs until then.
-- Confirm final DNC scheme records before database migration.
+- **A1 (Host):** The earlier draft chose `Finnova.AccountsService`. This spec hosts the feature in `Finnova.SystemAdminService` with the UI alias route `/api/ua/api/debt-collector-diary/**`, like every other collections feature, so one host, one gateway cluster and one set of program-access policies serve all of them. The data is shared through the one `FinnovaDbContext`, so the choice has no data impact.
+- **A2 (One diary per account):** The first remark of an account creates its diary and takes the Diary Number from DNC document type `DebtCollectorDiary`. Later remarks reuse it. This matches the Gherkin: the second remark of Contract ACC-889021 is `15557-002`. The diary has no separate create screen, because the FRS says the system generates the number "automatically".
+- **A3 (Remark types):** Types and sub-types are a fixed catalogue in code (`DiaryRules.RemarkTypes`): CRS, Collections, Delinquency, General, each with sub-types (Collections: PTP, Call, Visit, Notice, Dispute, Other). The FRS lists the types only as "such as". Moving them to Lookup Master is a later option.
+- **A4 (Who may write):** A user who is an active collector (a `DebtCollectorMaster` row linked to their `UserAccount`) may record remarks only for accounts with an Active assignment to them (FRS 12.4.1). Any other user with the Add permission may record remarks for any active account (FRS 12.4.7: "remarks entry can be given separately").
+- **A5 (ODI):** No Overdue Interest calculation engine exists outside Demand processing. The "View ODI Calculations" modal shows the stored Demand rows of the account (latest 12 monthly periods: current due, arrears, ODI, other charges, total demand). A new ODI engine is out of scope.
+- **A6 (SOA):** No ledger statement exists. "View SOA" is a simple statement built from the same Demand rows (debits: instalment due and charges, dated the first day of the period) and receipt lines of the account (credits; receipts that are cancelled, revoked or bounced are left out) with a running balance. The response names its source. It is not an authoritative ledger.
+- **A7 (Cheque returns):** "Cheque returns of the account" (FRS 12.4.5) are bounced receipts with cheque details that have a line for the account. A remark may name one of them by instrument number.
+- **A8 (Confidential):** A Confidential remark is visible only to its sender and its assigned user. No role overrides this (including SystemAdmin) because the FRS says only users named by the person assigning can view it. A hidden remark returns 404, not 403, so its existence is not disclosed.
+- **A9 (Assignees):** The target user of Assign Call must be an active `UserAccount` with a `UserBranchAssociation` for the selected branch (or ALL). Group-level associations are not read (known limit).
+- **A10 (Dates):** "Today" is the Asia/Kolkata business date. Next Action Date, Start Date and End Date must be after today. Next Action Date is required for Assign Call and Self Follow-Up and optional for Remarks Only. The FRS data table lists Next Action Date as mandatory (item 12) while 12.4.4 says optional; Jira makes it mandatory only for Self Follow-Up, and Assign Call is treated the same way.
+- **A11 (Date range filter):** On Remarks Query, the start and end action dates filter on the remark's Next Action Date. Remarks without one do not match when a range is given.
+- **A12 (Reassign and reply):** Acting on an inbox task creates a new remark under the same diary with `ParentRemarkId`. Assign Call or Self Follow-Up marks the parent `Reassigned`. Remarks Only is a reply and leaves the parent pending. Close sets the task `Closed`. Only the assigned user may reply or reassign; the assigned user or the sender may close.
+- **A13 (Numbering):** The diary number is issued with the existing fallback resolver (LOB + Branch, LOB, Branch, then Global scheme) for document type `DebtCollectorDiary`. An administrator must create that scheme in Document Number Control before the first remark. Without it the API returns 503 `ERR-DCD-503` and saves nothing. A number issued before a later insert fails leaves a gap, which DNC allows. Remark references are not DNC numbers: they are the diary number plus a sequence kept on the diary row.
+- **A14 (Idempotency):** The optional `Idempotency-Key` header is stored on the remark (unique per sender). A repeated key returns the stored remark.
+- **A15 (Dashboard):** The Dashboard page is not changed. The pending follow-ups panel is on the diary page and in the Remarks Inbox (filter "Pending only"). `GET /api/debt-collector-diary/pending` is ready for a Dashboard widget.
+- **A16 (Permissions):** One program `DebtCollectorDiary` (module Collections, screen program 31) with Query (read and list), Add (create remark) and Modify (close). The menu entries share it.
+- **Dependency D1:** features `debt-collector-master` and `debt-collector-auto-assignment`. **D2:** DNC scheme for `DebtCollectorDiary`. **D3:** Branch Master, User Management and LOB are defined (FRS 12.3).
 
 ## Glossary
 
 | Term | Meaning |
 | --- | --- |
-| Diary | A numbered open record of a debt-collection activity and its account context. |
-| Remark | English operational text attached to a diary and routed to one eligible user. |
-| Outbox | Remarks sent by the authenticated user, including drafts owned by that user. |
-| Inbox | Delivered or later-state remarks for which the authenticated user is the recipient or current assignee. |
-| General | Visibility permitted by normal branch, line-of-business, and account scope. |
-| Confidential | General visibility plus the approved confidential role policy. |
-| ODI | The read-only overdue-demand value supplied by the approved demand/billing adapter. |
-| SOA | Statement of Account capability reference supplied by the approved provider. |
-| DNC | Document Number Control, the existing numbering-scheme service. |
-| Scope | Server-side branch, line-of-business, account, and role visibility; it is never a client-provided object. |
-| History | Append-only lifecycle events for a diary or remark. |
+| Diary | The numbered record of an account's collection follow-ups. One per account. |
+| Remark | One entry in a diary trail with a reference `{DiaryNumber}-{NNN}`. |
+| Task | A remark whose action is Assign Call or Self Follow-Up. Status Pending, Closed or Reassigned. |
+| Inbox | Remarks whose assigned user is the logged-in user. |
+| Outbox | Remarks entered by the logged-in user. |
+| General / Confidential | Visibility of a remark (A8). |
+| ODI | Overdue Interest as stored in Demand rows. |
+| SOA | Statement of Account (A6). |
+| DNC | Document Number Control. |
 
-## EARS requirements
+## Requirements (EARS)
 
-### R1. Diary creation and prerequisites
+### R1. Remark entry
 
-1. **When** an authenticated user with `DebtCollectorDiaryCreate` opens the entry screen, **the system shall** provide active branch, eligible collector, loan-account, and approved source prerequisites through `GET /api/debt-collector-diary/prerequisites`.
-2. **When** a user selects a branch, **the UI shall** constrain collector and account options to the server response for that branch; **the API shall** repeat the same scope checks.
-3. **When** a valid create request contains `DiaryDate`, `BranchId`, `CollectorUserId`, `AccountId`, `ClientRequestId`, and the approved optional cheque ID, **the API shall** create one open diary, issue a DNC diary number, append a `Created` history row, and return the complete detail response.
-4. **If** a required branch, collector, loan account, DNC scheme, ODI source, or SOA provider is inactive, missing, or outside scope, **the API shall** return a typed prerequisite/authorization error and shall not persist the diary.
-5. **If** the same actor repeats the same create operation with the same `ClientRequestId` and payload hash, **the API shall** return the stored original response; **if** the hash differs, it shall return a conflict.
+1. **When** an authorised user saves a valid remark for an active loan account, **the system shall** create the remark, give it the reference `{DiaryNumber}-{NNN}` with NNN one higher than the diary's last remark, and return it (HTTP 201).
+2. **When** the account has no diary, **the system shall** create it with a Diary Number from DNC in the same request.
+3. **The system shall** require Comments (1 to 500 characters after trimming), a listed Remarks Type and Sub-Type, a defined Action and Visibility.
+4. **If** the account does not exist, **the system shall** return 404 `ERR-DCD-404`. **If** it is not Active, **the system shall** return 400 `ERR-DCD-400`.
+5. **If** the caller is an active collector and the account has no Active assignment to them, **the system shall** return 403 `ERR-DCD-403` (A4).
+6. **Where** a cheque number is given, **the system shall** accept it only if it is a returned cheque of the account (A7).
 
-### R2. Diary field contract
+### R2. Actions and follow-up scheduling
 
-1. **The system shall** accept `DiaryDate` as an India business date, `BranchId` and `CollectorUserId` as active IDs, `AccountId` as an active `LoanAccount.Id`, and an optional `ChequeId`.
-2. **The API shall** derive creator, branch access, account number, customer display, line of business, ODI amount/source/as-of, and SOA reference/route from server-side sources. It shall ignore no client field silently: unsupported client fields fail validation.
-3. **The UI shall** display account number, customer name, branch, product/scheme, account status, cheque display when selected, ODI amount/source/as-of, and SOA action when the provider makes them available.
+1. **When** the action is Remarks Only, **the system shall** log the remark without a task.
+2. **When** the action is Assign Call, **the system shall** require Branch and User, validate the user against the branch (A9), store them, and create a Pending task that appears in that user's Remarks Inbox.
+3. **When** the action is Self Follow-Up, **the system shall** assign the task to the logged-in user and ignore any client-supplied user.
+4. **If** Next Action Date is missing for Assign Call or Self Follow-Up, **the system shall** return 400 with a message that it is required.
+5. **If** Next Action Date is today or earlier, **the system shall** return 400 `ERR-DCD-400` with the message `Next Action Date must be a future date`. **If** Start or End Date is today or earlier, or End is before Start, **the system shall** return 400 with a message naming the field.
+6. **When** a Self Follow-Up with Next Action Date 2026-11-20 is saved for ACC-889021 as the second remark of diary 15557, **the system shall** return Remark Reference `15557-002` and a Pending task due 2026-11-20 that is listed by `GET /pending` for that user.
 
-### R3. Numbering
+### R3. Visibility
 
-1. **When** a diary is created or a non-draft remark is submitted, **the API shall** call the DNC adapter with `DebtCollectorDiary` or `DebtCollectorRemark`, `NumberScope.Branch`, and the validated branch ID.
-2. **The system shall** enforce unique diary and remark numbers and shall not expose sequence values or DNC internals.
-3. **If** DNC has committed a number and owner persistence subsequently fails, **the API shall** return a safe error, leave no partial owner record, and permit the configured sequence gap; the idempotency record shall be marked failed for support diagnosis without storing remark text.
+1. **When** a remark is General, **the system shall** return it to every user with Query access.
+2. **When** a remark is Confidential, **the system shall** return it only to its sender and its assigned user, in every list, detail and history response, and shall answer 404 to anyone else.
+3. **The system shall** apply this rule inside the database query so that totals and pages never count hidden remarks.
 
-### R4. Draft and submit lifecycle
+### R4. Inbox, Outbox, pending and history
 
-1. **When** a user saves a valid remark draft, **the API shall** persist text, visibility, diary/account context, recipient, optional assignee, follow-up fields, and `Draft` status without allocating a reference number or delivering it.
-2. **When** a user submits a draft or directly submits a valid remark, **the API shall** allocate one reference number and transition the remark to `Delivered`, append `RemarkSubmitted` and `Delivered` history, and make it available in the sender outbox and recipient inbox.
-3. **When** a delivered remark is read, **the API shall** transition it once to `Read` and append one `Read` event. Repeating the operation is idempotent.
-4. **When** a read remark is closed by an authorized modifier, **the API shall** transition it to `Closed` and append one `Closed` event.
-5. **If** a request attempts any other transition, deletion, or cancellation, **the API shall** return `ERR-DC-REMARK-TRANSITION` and shall not mutate the row.
+1. **When** `GET /inbox` is called, **the system shall** return the remarks assigned to the caller, soonest Next Action Date first, with an optional `pendingOnly` filter.
+2. **When** `GET /outbox` is called, **the system shall** return the remarks entered by the caller, newest first.
+3. **When** `GET /pending` is called, **the system shall** return the caller's Pending tasks, soonest due first, each with `isOverdue` true when the due date is before today.
+4. **When** `GET /accounts/{id}/history` or `GET /diaries/{id}` is called, **the system shall** return the visible remarks of that account or diary.
+5. **When** `GET /remarks/{id}` is called, **the system shall** return the remark with its event trail (Created, Reassigned, Replied, Closed).
+6. **The system shall** return `PaginatedResponse<T>` (`Data`, `Total`, `Page`, `PageSize`, `TotalPages`) for lists, with page size 1 to 200.
 
-### R5. Remark content and visibility
+### R5. Inbox actions
 
-1. **When** a remark is created or edited as a draft, **the API shall** trim text and require 1–4,000 characters, one recipient, the approved visibility enum, and a valid row version for edits.
-2. **If** the text is blank, over 4,000 characters, the recipient is inactive/out of scope, or a follow-up note exceeds 1,000 characters, **the API shall** return the existing validation `ProblemDetails` shape with field names.
-3. **When** visibility is `General`, **the API shall** return text only after normal branch/LOB/account scope passes.
-4. **When** visibility is `Confidential`, **the API shall** return text, linked source details, and history only when normal scope passes and the actor has an approved confidential role.
-5. **The system shall** never write remark text, cheque number, ODI payload, or SOA payload to logs, exception details, URLs, or mock fixtures containing real personal data.
+1. **When** the assigned user submits a remark with `ParentRemarkId`, **the system shall** create a new remark under the same diary and account (A12).
+2. **If** the caller is not the parent's assigned user, **the system shall** return 403. **If** a reassignment targets a parent that is no longer Pending, **the system shall** return 409 `ERR-DCD-409`.
+3. **When** the assigned user or the sender closes a Pending remark, **the system shall** set it Closed, record the time, user and optional note (up to 500 characters), and append a Closed event. **If** it is not Pending, **the system shall** return 409.
 
-### R6. Outbox and inbox
+### R6. Remarks Query
 
-1. **When** the sender calls `GET /outbox`, **the API shall** return only remarks whose sender is the actor, with page, page size, deterministic `CreatedAtUtc DESC, Id DESC` ordering, and approved filters.
-2. **When** the recipient or assignee calls `GET /inbox`, **the API shall** return only delivered/read/closed remarks where the actor is recipient or current assignee and scope/visibility passes.
-3. **The API shall** return `PaginatedResponse<T>` with `Data`, `Total`, `Page`, `PageSize`, and `TotalPages` for both lists.
-4. **If** a filter names an inaccessible branch, account, sender, recipient, or confidential row, **the API shall** return no matching row rather than disclose existence.
+1. **When** the caller searches, **the system shall** require at least one of Account number, Diary number or Customer name (partial match for account and customer, exact for diary or reference), and may filter by action date range (A11) and pending only.
+2. **If** no criterion is given, **the system shall** return 400.
+3. **The system shall** include remarks whether or not a call is assigned (FRS 12.4.25).
 
-### R7. Query, detail, and history
+### R7. Financial drill-downs
 
-1. **When** an authorized user queries remarks, **the API shall** apply all supplied filters together with server-side branch/LOB/account and visibility predicates.
-2. **The query shall** support diary number, remark reference, account ID/number, branch, sender, recipient, assignee, visibility, status, created/submitted date ranges, and cheque ID where the actor is permitted.
-3. **When** a permitted detail is requested, **the API shall** return field-for-field `RemarkDetailResponse`, including `SubmittedAtUtc`, `ReadAtUtc`, `ClosedAtUtc`, row version, and redacted or available source summaries.
-4. **When** history is requested, **the API shall** return newest-first append-only events using `PaginatedResponse<HistoryItemResponse>` and shall enforce the same confidentiality predicate before selecting each event.
+1. **When** `GET /accounts/{id}/odi` is called, **the system shall** return the stored Demand rows of the account (A5) with the latest ODI, and an empty list with zero when no Demand exists.
+2. **When** `GET /accounts/{id}/soa` is called, **the system shall** return dated debit and credit lines with a running balance and totals (A6).
+3. **The system shall not** return fixed or invented values: both responses are computed from stored rows and name their source.
+4. **If** the account does not exist, **the system shall** return 404.
 
-### R8. Assignment and follow-up
+### R8. Reference data
 
-1. **When** an authorized modifier assigns a remark, **the API shall** validate the active target against the diary branch/LOB, update `AssignedUserId`, and append `Assigned` history in the same owner transaction.
-2. **When** a follow-up is set or changed, **the API shall** validate the India date and note length, update the remark, and append `FollowUpChanged` history in the same owner transaction.
-3. **If** the supplied row version is stale, **the API shall** return `ERR-DC-CONCURRENCY` with HTTP 409 and shall not write a partial assignment/follow-up.
+1. **When** `GET /references` is called, **the system shall** return the remark type catalogue, active branches (Location level 5), the current user (and whether they are a collector), and the India business date.
+2. **When** `GET /accounts` is called, **the system shall** return up to 25 active accounts matching a search text and optional branch. **Where** the caller is an active collector, **the system shall** return only their assigned accounts.
+3. **When** `GET /accounts/{id}/context` is called, **the system shall** return the account, its branch and LOB, its diary number, remark and pending counts, collector, and cheque returns.
+4. **When** `GET /users?branchId=` is called, **the system shall** return active users with access to the branch.
 
-### R9. Authorization and security
+### R9. Numbering
 
-1. **The API shall** require named policy authorization for create, draft/submit, query, modify, and read operations. The controller shall apply `DebtCollectorRemarkConfidentialRead` to confidential detail/query endpoints, and the handler shall recheck the role because policy checks cannot express row visibility.
-2. **The API shall** use claims to identify the actor and repository predicates to enforce branch/LOB access on prerequisites, create, list, detail, history, count, and mutation operations.
-3. **The UI shall** use `useScreenPermissions('DebtCollectorDiary')` and `useScreenPermissions('DebtCollectorRemarks')` to hide routes and actions when the catalog does not grant them; this is in addition to API authorization.
-4. **If** authentication or scope authorization fails, **the API shall** return the repository's normal 401/403/404 behavior without revealing inaccessible identifiers.
+1. **When** a diary is created, **the system shall** issue its number through the DNC fallback resolver for document type `DebtCollectorDiary` (A13).
+2. **If** DNC has no active scheme, the scheme is inactive or exhausted, or the account has no LOB or Branch, **the system shall** return 503 `ERR-DCD-503` (the last case 400) and shall save no diary or remark.
+3. **The system shall** keep Diary Numbers and Remark References unique (unique indexes) and shall retry a remark sequence that two requests took at once.
 
-### R10. Error contract
+### R10. Idempotency
 
-1. **When** a feature exception reaches `ExceptionHandlingMiddleware`, **the middleware shall** return RFC 7807 `ProblemDetails` with `status`, `title`, `detail`, `code`, `message`, and `correlationId`.
-2. **The backend shall** use these stable codes: `ERR-DC-VALIDATION` (400), `ERR-DC-PREREQUISITE` (422), `ERR-DC-NOT-FOUND` (404), `ERR-DC-FORBIDDEN` (403), `ERR-DC-NUMBERING` (503), `ERR-DC-IDEMPOTENCY` (409), `ERR-DC-TRANSITION` (409), and `ERR-DC-CONCURRENCY` (409).
-3. **The UI shall** preserve form text on these errors, use the shared Axios interceptor for toast display, and show field-level validation from the response when available.
+1. **When** a create request repeats the same `Idempotency-Key` for the same sender, **the system shall** return the stored remark and create nothing.
 
-### R11. Frontend experience
+### R11. Authorization and errors
 
-1. **When** `DebtCollectorDiary` query/add permission is granted, **the UI shall** expose diary entry and detail routes; **when** `DebtCollectorRemarks` query permission is granted, **the UI shall** expose outbox, inbox, query, and history/detail routes.
-2. **The UI shall** use the shared Axios instance, the interface/real/mock/toggle pattern, React hooks, MUI/DataGrid, and English-only deterministic mocks.
-3. **The UI shall** disable save/submit while prerequisites or a mutation are loading, preserve unsaved text on recoverable errors, and display returned diary/reference numbers.
-4. **The UI shall** not put confidential text in route parameters or browser logs.
+1. **The system shall** require program access `DebtCollectorDiary`: Query for reads, Add for create, Modify for close. Missing token gives 401; missing access gives 403.
+2. **The system shall** take the acting user only from the JWT `NameIdentifier` or `sub` claim, never from the body.
+3. **The system shall** return ProblemDetails with `code`: `ERR-DCD-400`, `-403`, `-404`, `-409`, `-503`, and `ERR-DCD-500` for unexpected failures on these routes.
 
-### R12. Testing and delivery constraint
+### R12. User interface
 
-1. **Backend tests shall** cover state transitions, visibility monotonicity, date/text validation, DNC failure/gap behavior, idempotency, scope filtering, confidential redaction, concurrency, policy denial, and all endpoint flows.
-2. **Frontend tests shall** cover real/mock service contract, permission gating, prerequisites, form validation, draft/submit success and errors, outbox/inbox/query filters, detail/history, assignment, and follow-up.
-3. **This specification-authoring step shall** modify only the four files in the target directory and shall not run builds, tests, migrations, or database commands.
+1. **The UI shall** provide, under the Collections menu: DC Diary (`/collections/diary`), Remarks Inbox (`/collections/remarks-inbox`), Remarks Outbox (`/collections/remarks-outbox`), Remarks Query (`/collections/remarks-query`).
+2. **On the DC Diary page, the UI shall** let the user pick an account, show customer, branch, LOB, diary number and pending count, offer the links "View ODI Calculations" and "View SOA" (modals), offer the remark form (type, sub-type, returned cheque, comments, visibility, action, branch and user for Assign Call, start, end and next action dates), show the account history, and show the user's pending follow-ups.
+3. **The UI shall** validate with the same rules and messages as R1 and R2 before sending, keep the typed text when the server rejects the request, and show the saved Remark Reference.
+4. **On the Inbox, the UI shall** offer Reply, Reassign, Self Follow-Up and Close call for Pending tasks, and a detail dialog with the event trail.
+5. **The UI shall** use the shared Axios instance, the interface/real/mock/toggle service pattern, React hooks and MUI, with English text only.
+
+### R13. Tests
+
+1. **The backend shall** have unit tests for the rules (with FsCheck properties for visibility, date acceptance and reference format), handler tests (numbering, ordering, visibility, assignment, reassign, close, idempotency, ODI and SOA), and integration tests for authorization, the full flow, error codes, the missing-scheme 503 and the gateway alias.
+2. **The UI shall** have Vitest tests for the validation rules, the mock service and the pages.
+
+## Out of scope
+
+Reminder notifications and a Dashboard widget (A15), a new ODI engine, an authoritative ledger statement, Lookup Master types (A3), group-level user associations (A9), editing a saved remark (remarks are append-only apart from task status).
