@@ -35,6 +35,9 @@ public static class ProgramAccessPolicyNames
     public const string DebtCollectorMasterModify = "ProgramAccess.DebtCollectorMaster.Modify";
     public const string DebtCollectorTransferQuery = "ProgramAccess.DebtCollectorTransfer.Query";
     public const string DebtCollectorTransferAdd = "ProgramAccess.DebtCollectorTransfer.Add";
+    public const string DebtCollectorDiaryQuery = "ProgramAccess.DebtCollectorDiary.Query";
+    public const string DebtCollectorDiaryAdd = "ProgramAccess.DebtCollectorDiary.Add";
+    public const string DebtCollectorDiaryModify = "ProgramAccess.DebtCollectorDiary.Modify";
 
     public const string EntityMenu = "ProgramAccess.EntityMaster.Menu";
 

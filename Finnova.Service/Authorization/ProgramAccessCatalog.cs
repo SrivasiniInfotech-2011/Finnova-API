@@ -37,6 +37,9 @@ public static class ProgramAccessCatalog
     public static readonly ProgramAccessRequirement DebtCollectorMasterModify = Create("DebtCollectorMaster", ProgramAccessAction.Modify);
     public static readonly ProgramAccessRequirement DebtCollectorTransferQuery = Create("DebtCollectorTransfer", ProgramAccessAction.Query);
     public static readonly ProgramAccessRequirement DebtCollectorTransferAdd = Create("DebtCollectorTransfer", ProgramAccessAction.Add);
+    public static readonly ProgramAccessRequirement DebtCollectorDiaryQuery = Create("DebtCollectorDiary", ProgramAccessAction.Query);
+    public static readonly ProgramAccessRequirement DebtCollectorDiaryAdd = Create("DebtCollectorDiary", ProgramAccessAction.Add);
+    public static readonly ProgramAccessRequirement DebtCollectorDiaryModify = Create("DebtCollectorDiary", ProgramAccessAction.Modify);
 
     public static readonly ProgramAccessRequirement EntityMenu = Create("EntityMaster", ProgramAccessAction.Menu);
 
@@ -75,6 +78,9 @@ public static class ProgramAccessCatalog
         yield return (ProgramAccessPolicyNames.DebtCollectorMasterModify, DebtCollectorMasterModify);
         yield return (ProgramAccessPolicyNames.DebtCollectorTransferQuery, DebtCollectorTransferQuery);
         yield return (ProgramAccessPolicyNames.DebtCollectorTransferAdd, DebtCollectorTransferAdd);
+        yield return (ProgramAccessPolicyNames.DebtCollectorDiaryQuery, DebtCollectorDiaryQuery);
+        yield return (ProgramAccessPolicyNames.DebtCollectorDiaryAdd, DebtCollectorDiaryAdd);
+        yield return (ProgramAccessPolicyNames.DebtCollectorDiaryModify, DebtCollectorDiaryModify);
         yield return (ProgramAccessPolicyNames.EntityMenu, EntityMenu);
         yield return (ProgramAccessPolicyNames.LocationQuery, LocationQuery);
         yield return (ProgramAccessPolicyNames.LocationAdd, LocationAdd);

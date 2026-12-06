@@ -88,6 +88,7 @@ public static class DependencyInjection
         services.AddScoped<IDebtCollectionRepository, DebtCollectionRepository>();
         services.AddScoped<IOverdueAccountSource, OverdueAccountSource>();
         services.AddScoped<IDebtCollectorTransferRepository, DebtCollectorTransferRepository>();
+        services.AddScoped<IDebtCollectorDiaryRepository, DebtCollectorDiaryRepository>();
         return services;
     }
 }

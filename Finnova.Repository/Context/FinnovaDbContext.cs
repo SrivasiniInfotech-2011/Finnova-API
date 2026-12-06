@@ -34,6 +34,9 @@ public class FinnovaDbContext : DbContext
     public DbSet<DebtCollectorAssignmentHistory> DebtCollectorAssignmentHistory => Set<DebtCollectorAssignmentHistory>();
     public DbSet<DebtCollectorAssignmentRun> DebtCollectorAssignmentRuns => Set<DebtCollectorAssignmentRun>();
     public DbSet<DebtCollectorDueTransfer> DebtCollectorDueTransfers => Set<DebtCollectorDueTransfer>();
+    public DbSet<DebtCollectorDiary> DebtCollectorDiaries => Set<DebtCollectorDiary>();
+    public DbSet<DebtCollectorRemark> DebtCollectorRemarks => Set<DebtCollectorRemark>();
+    public DbSet<DebtCollectorRemarkEvent> DebtCollectorRemarkEvents => Set<DebtCollectorRemarkEvent>();
     public DbSet<EntityMaster> Entities => Set<EntityMaster>();
     public DbSet<EntityAuditEntry> EntityAuditEntries => Set<EntityAuditEntry>();
     public DbSet<UserAccount> UserAccounts => Set<UserAccount>();
