@@ -82,6 +82,15 @@ builder.Services.AddRateLimiter(o =>
 builder.Services.AddScoped<Finnova.Service.ChallanProcessing.ChallanProcessingService>();
 builder.Services.AddScoped<Finnova.Service.ChallanProcessing.JveChallanSubmissionAdapter>();
 builder.Services.AddScoped<Finnova.Service.ChallanProcessing.Ports.IJveChallanSubmissionAdapter>(sp => sp.GetRequiredService<Finnova.Service.ChallanProcessing.JveChallanSubmissionAdapter>());
+// Debt collection (FINNOVA-29): options and the auto-assignment worker
+// (disable the worker with DebtCollection:AutoAssignment:Enabled=false).
+builder.Services.Configure<Finnova.Service.AgingBucket.AgingBucketOptions>(
+    builder.Configuration.GetSection(Finnova.Service.AgingBucket.AgingBucketOptions.SectionName));
+builder.Services.Configure<Finnova.Service.CollectorMaster.DebtCollectorMasterOptions>(
+    builder.Configuration.GetSection(Finnova.Service.CollectorMaster.DebtCollectorMasterOptions.SectionName));
+builder.Services.Configure<Finnova.Service.DebtCollection.DebtCollectionOptions>(
+    builder.Configuration.GetSection(Finnova.Service.DebtCollection.DebtCollectionOptions.SectionName));
+builder.Services.AddHostedService<Finnova.Service.DebtCollection.DebtCollectorAutoAssignmentWorker>();
 // Health checks
 builder.Services.AddHealthChecks();
 

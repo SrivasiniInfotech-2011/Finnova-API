@@ -22,6 +22,20 @@ public static class ProgramAccessPolicyNames
     public const string CourtAdd = "ProgramAccess.CourtMaster.Add";
     public const string CourtModify = "ProgramAccess.CourtMaster.Modify";
 
+    // ---- Debt collection (FINNOVA-29) ----
+    public const string AgingBucketQuery = "ProgramAccess.AgingBucketMaster.Query";
+    public const string AgingBucketModify = "ProgramAccess.AgingBucketMaster.Modify";
+    public const string DebtCollectorRuleQuery = "ProgramAccess.DebtCollectorAllocationRule.Query";
+    public const string DebtCollectorRuleAdd = "ProgramAccess.DebtCollectorAllocationRule.Add";
+    public const string DebtCollectorRuleModify = "ProgramAccess.DebtCollectorAllocationRule.Modify";
+    public const string DebtCollectorAssignmentQuery = "ProgramAccess.DebtCollectorAssignment.Query";
+    public const string DebtCollectorAssignmentAdd = "ProgramAccess.DebtCollectorAssignment.Add";
+    public const string DebtCollectorMasterQuery = "ProgramAccess.DebtCollectorMaster.Query";
+    public const string DebtCollectorMasterAdd = "ProgramAccess.DebtCollectorMaster.Add";
+    public const string DebtCollectorMasterModify = "ProgramAccess.DebtCollectorMaster.Modify";
+    public const string DebtCollectorTransferQuery = "ProgramAccess.DebtCollectorTransfer.Query";
+    public const string DebtCollectorTransferAdd = "ProgramAccess.DebtCollectorTransfer.Add";
+
     public const string EntityMenu = "ProgramAccess.EntityMaster.Menu";
 
     public const string LocationQuery = "ProgramAccess.LocationMaster.Query";

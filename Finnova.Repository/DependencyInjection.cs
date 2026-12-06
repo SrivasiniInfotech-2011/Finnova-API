@@ -82,6 +82,12 @@ public static class DependencyInjection
         services.AddScoped<IChallanGenerationUnitOfWork, ChallanGenerationUnitOfWork>();
         services.AddScoped<IChallanAuditWriter, ChallanAuditRepository>();
         services.AddScoped<IChallanProcessingRepository, ChallanProcessingRepository>();
+        // ---- Debt collection (FINNOVA-29) ----
+        services.AddScoped<IAgingBucketRepository, AgingBucketRepository>();
+        services.AddScoped<IDebtCollectorMasterRepository, DebtCollectorMasterRepository>();
+        services.AddScoped<IDebtCollectionRepository, DebtCollectionRepository>();
+        services.AddScoped<IOverdueAccountSource, OverdueAccountSource>();
+        services.AddScoped<IDebtCollectorTransferRepository, DebtCollectorTransferRepository>();
         return services;
     }
 }

@@ -97,6 +97,14 @@ public static class DependencyInjection
         services.AddScoped<IPasswordPolicy, DefaultPasswordPolicy>();
         services.AddScoped<IAssetCodeGenerator, AssetCodeGenerator>();
 
+        // ---- Debt collection (FINNOVA-29) ----
+        services.AddScoped<Finnova.Service.DebtCollection.AllocationRuleGuard>();
+        services.AddScoped<Finnova.Service.CollectorMaster.CollectorChecks>();
+        services.AddScoped<Finnova.Repository.Interfaces.ILocationRegionPort>(sp =>
+            new Finnova.Repository.Repositories.LocationRegionPort(
+                sp.GetRequiredService<Finnova.Repository.Context.FinnovaDbContext>(),
+                sp.GetService<Microsoft.Extensions.Options.IOptions<Finnova.Service.DebtCollection.DebtCollectionOptions>>()?.Value.RegionLevel ?? 1));
+
         // Feature graphs shared by every host that scans their handlers.
         services.AddCustomerServices();
         services.AddGLPorts();
