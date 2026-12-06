@@ -53,7 +53,10 @@ public class ScreenProgramConfiguration : IEntityTypeConfiguration<ScreenProgram
             Seed(28, "DebtCollectorAssignment", "Debt Collector Assignments", seeded, "Collections"),
             Seed(29, "DebtCollectorMaster", "Debt Collector Master", seeded, "Collections"),
             Seed(30, "DebtCollectorTransfer", "Debt Collector Dues Reassignment", seeded, "Collections"),
-            Seed(31, "DebtCollectorDiary", "Debt Collector Diary & Remarks", seeded, "Collections"));
+            Seed(31, "DebtCollectorDiary", "Debt Collector Diary & Remarks", seeded, "Collections"),
+            Seed(32, "CollectionsReport", "Collections Reports", seeded, "Collections"),
+            Seed(33, "ChequeReturnEntry", "Cheque Return Entry", seeded, "Collections"),
+            Seed(34, "CollectionsReportSchedule", "Collections Report Scheduler", seeded, "Collections"));
     }
 
     private static ScreenProgram Seed(

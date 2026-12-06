@@ -25,6 +25,9 @@ public class SystemAdminAppFactory : WebApplicationFactory<Finnova.SystemAdminSe
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
+        // Collections reports workers must not poll the in-memory test database.
+        builder.UseSetting("CollectionsReports:SnapshotWorkerEnabled", "false");
+        builder.UseSetting("CollectionsReports:SchedulerEnabled", "false");
 
         builder.ConfigureServices(services =>
         {

@@ -37,6 +37,12 @@ public static class ProgramAccessCatalog
     public static readonly ProgramAccessRequirement DebtCollectorMasterModify = Create("DebtCollectorMaster", ProgramAccessAction.Modify);
     public static readonly ProgramAccessRequirement DebtCollectorTransferQuery = Create("DebtCollectorTransfer", ProgramAccessAction.Query);
     public static readonly ProgramAccessRequirement DebtCollectorTransferAdd = Create("DebtCollectorTransfer", ProgramAccessAction.Add);
+    // ---- Collections reports (FINNOVA-73) ----
+    public static readonly ProgramAccessRequirement CollectionsReportQuery = Create("CollectionsReport", ProgramAccessAction.Query);
+    public static readonly ProgramAccessRequirement ChequeReturnEntryAdd = Create("ChequeReturnEntry", ProgramAccessAction.Add);
+    public static readonly ProgramAccessRequirement ReportScheduleQuery = Create("CollectionsReportSchedule", ProgramAccessAction.Query);
+    public static readonly ProgramAccessRequirement ReportScheduleAdd = Create("CollectionsReportSchedule", ProgramAccessAction.Add);
+    public static readonly ProgramAccessRequirement ReportScheduleModify = Create("CollectionsReportSchedule", ProgramAccessAction.Modify);
     public static readonly ProgramAccessRequirement DebtCollectorDiaryQuery = Create("DebtCollectorDiary", ProgramAccessAction.Query);
     public static readonly ProgramAccessRequirement DebtCollectorDiaryAdd = Create("DebtCollectorDiary", ProgramAccessAction.Add);
     public static readonly ProgramAccessRequirement DebtCollectorDiaryModify = Create("DebtCollectorDiary", ProgramAccessAction.Modify);
@@ -78,6 +84,11 @@ public static class ProgramAccessCatalog
         yield return (ProgramAccessPolicyNames.DebtCollectorMasterModify, DebtCollectorMasterModify);
         yield return (ProgramAccessPolicyNames.DebtCollectorTransferQuery, DebtCollectorTransferQuery);
         yield return (ProgramAccessPolicyNames.DebtCollectorTransferAdd, DebtCollectorTransferAdd);
+        yield return (ProgramAccessPolicyNames.CollectionsReportQuery, CollectionsReportQuery);
+        yield return (ProgramAccessPolicyNames.ChequeReturnEntryAdd, ChequeReturnEntryAdd);
+        yield return (ProgramAccessPolicyNames.ReportScheduleQuery, ReportScheduleQuery);
+        yield return (ProgramAccessPolicyNames.ReportScheduleAdd, ReportScheduleAdd);
+        yield return (ProgramAccessPolicyNames.ReportScheduleModify, ReportScheduleModify);
         yield return (ProgramAccessPolicyNames.DebtCollectorDiaryQuery, DebtCollectorDiaryQuery);
         yield return (ProgramAccessPolicyNames.DebtCollectorDiaryAdd, DebtCollectorDiaryAdd);
         yield return (ProgramAccessPolicyNames.DebtCollectorDiaryModify, DebtCollectorDiaryModify);

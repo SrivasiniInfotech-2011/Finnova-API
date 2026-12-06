@@ -105,6 +105,27 @@ public static class DependencyInjection
                 sp.GetRequiredService<Finnova.Repository.Context.FinnovaDbContext>(),
                 sp.GetService<Microsoft.Extensions.Options.IOptions<Finnova.Service.DebtCollection.DebtCollectionOptions>>()?.Value.RegionLevel ?? 1));
 
+        // ---- Collections reports (FINNOVA-73) ----
+        services.Configure<Finnova.Service.CollectionsReports.CollectionsReportOptions>(
+            configuration.GetSection(Finnova.Service.CollectionsReports.CollectionsReportOptions.SectionName));
+        services.AddScoped<Finnova.Service.CollectionsReports.Reports.OdReportData>();
+        services.AddScoped<Finnova.Service.CollectionsReports.Reports.IReportDefinition, Finnova.Service.CollectionsReports.Reports.OdStatusReport>();
+        services.AddScoped<Finnova.Service.CollectionsReports.Reports.IReportDefinition, Finnova.Service.CollectionsReports.Reports.OdSummaryReport>();
+        services.AddScoped<Finnova.Service.CollectionsReports.Reports.IReportDefinition, Finnova.Service.CollectionsReports.Reports.DaysPastDueReport>();
+        services.AddScoped<Finnova.Service.CollectionsReports.Reports.IReportDefinition, Finnova.Service.CollectionsReports.Reports.ChequeReturnDailyReport>();
+        services.AddScoped<Finnova.Service.CollectionsReports.Reports.IReportDefinition, Finnova.Service.CollectionsReports.Reports.ChequeReturnDcWiseReport>();
+        services.AddScoped<Finnova.Service.CollectionsReports.Reports.IReportDefinition, Finnova.Service.CollectionsReports.Reports.NpaMovementReport>();
+        services.AddScoped<Finnova.Service.CollectionsReports.Reports.IReportGenerator, Finnova.Service.CollectionsReports.Reports.ReportGenerator>();
+        services.AddSingleton<Finnova.Service.CollectionsReports.Export.IReportExporter, Finnova.Service.CollectionsReports.Export.CsvReportExporter>();
+        services.AddSingleton<Finnova.Service.CollectionsReports.Export.IReportExporter, Finnova.Service.CollectionsReports.Export.XlsxReportExporter>();
+        services.AddSingleton<Finnova.Service.CollectionsReports.Export.IReportExporter, Finnova.Service.CollectionsReports.Export.PdfReportExporter>();
+        services.AddScoped<Finnova.Service.CollectionsReports.Export.IReportExportService, Finnova.Service.CollectionsReports.Export.ReportExportService>();
+        services.AddScoped<Finnova.Service.CollectionsReports.Snapshots.OdSnapshotBuilder>();
+        services.AddScoped<Finnova.Service.CollectionsReports.Schedules.ReportScheduleRunner>();
+        // Deferred sources (Assumption A15; e-mail delivery is a separate story): replace these three registrations when a real source exists.
+        services.AddScoped<Finnova.Service.CollectionsReports.Ports.IProvisionAmountSource, Finnova.Service.CollectionsReports.Ports.NullProvisionAmountSource>();
+        services.AddScoped<Finnova.Service.CollectionsReports.Ports.IReportMailer, Finnova.Service.CollectionsReports.Ports.NotConfiguredReportMailer>();
+
         // Feature graphs shared by every host that scans their handlers.
         services.AddCustomerServices();
         services.AddGLPorts();

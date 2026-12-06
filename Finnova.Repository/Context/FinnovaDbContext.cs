@@ -137,6 +137,14 @@ public class FinnovaDbContext : DbContext
     public DbSet<RoutingSnapshot> RoutingSnapshots => Set<RoutingSnapshot>();
     public DbSet<ChallanAuditEntry> ChallanAuditEntries => Set<ChallanAuditEntry>();
     public DbSet<ChallanGenerationIdempotency> ChallanGenerationIdempotencies => Set<ChallanGenerationIdempotency>();
+    // ---- Collections reports (FINNOVA-73) ----
+    public DbSet<OdSnapshot> OdSnapshots => Set<OdSnapshot>();
+    public DbSet<OdSnapshotRow> OdSnapshotRows => Set<OdSnapshotRow>();
+    public DbSet<ChequeReturnEvent> ChequeReturnEvents => Set<ChequeReturnEvent>();
+    public DbSet<ReportSchedule> ReportSchedules => Set<ReportSchedule>();
+    public DbSet<ReportScheduleRun> ReportScheduleRuns => Set<ReportScheduleRun>();
+    public DbSet<ReportScheduleRunFile> ReportScheduleRunFiles => Set<ReportScheduleRunFile>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);

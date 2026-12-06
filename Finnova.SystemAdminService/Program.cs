@@ -91,6 +91,10 @@ builder.Services.Configure<Finnova.Service.CollectorMaster.DebtCollectorMasterOp
 builder.Services.Configure<Finnova.Service.DebtCollection.DebtCollectionOptions>(
     builder.Configuration.GetSection(Finnova.Service.DebtCollection.DebtCollectionOptions.SectionName));
 builder.Services.AddHostedService<Finnova.Service.DebtCollection.DebtCollectorAutoAssignmentWorker>();
+// Collections reports (FINNOVA-73): overdue snapshot batch and report scheduler
+// (disable with CollectionsReports:SnapshotWorkerEnabled=false and CollectionsReports:SchedulerEnabled=false).
+builder.Services.AddHostedService<Finnova.Service.CollectionsReports.Snapshots.OdSnapshotWorker>();
+builder.Services.AddHostedService<Finnova.Service.CollectionsReports.Schedules.ReportSchedulerWorker>();
 // Health checks
 builder.Services.AddHealthChecks();
 

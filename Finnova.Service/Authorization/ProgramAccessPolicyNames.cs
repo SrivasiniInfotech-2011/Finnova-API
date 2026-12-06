@@ -35,6 +35,12 @@ public static class ProgramAccessPolicyNames
     public const string DebtCollectorMasterModify = "ProgramAccess.DebtCollectorMaster.Modify";
     public const string DebtCollectorTransferQuery = "ProgramAccess.DebtCollectorTransfer.Query";
     public const string DebtCollectorTransferAdd = "ProgramAccess.DebtCollectorTransfer.Add";
+    // ---- Collections reports (FINNOVA-73) ----
+    public const string CollectionsReportQuery = "ProgramAccess.CollectionsReport.Query";
+    public const string ChequeReturnEntryAdd = "ProgramAccess.ChequeReturnEntry.Add";
+    public const string ReportScheduleQuery = "ProgramAccess.CollectionsReportSchedule.Query";
+    public const string ReportScheduleAdd = "ProgramAccess.CollectionsReportSchedule.Add";
+    public const string ReportScheduleModify = "ProgramAccess.CollectionsReportSchedule.Modify";
     public const string DebtCollectorDiaryQuery = "ProgramAccess.DebtCollectorDiary.Query";
     public const string DebtCollectorDiaryAdd = "ProgramAccess.DebtCollectorDiary.Add";
     public const string DebtCollectorDiaryModify = "ProgramAccess.DebtCollectorDiary.Modify";

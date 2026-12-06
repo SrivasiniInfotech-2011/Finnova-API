@@ -89,6 +89,9 @@ public static class DependencyInjection
         services.AddScoped<IOverdueAccountSource, OverdueAccountSource>();
         services.AddScoped<IDebtCollectorTransferRepository, DebtCollectorTransferRepository>();
         services.AddScoped<IDebtCollectorDiaryRepository, DebtCollectorDiaryRepository>();
+        // ---- Collections reports (FINNOVA-73) ----
+        services.AddScoped<ICollectionsReportRepository, CollectionsReportRepository>();
+        services.AddScoped<IReportScheduleRepository, ReportScheduleRepository>();
         return services;
     }
 }

@@ -86,6 +86,7 @@ public class ExceptionHandlingMiddleware
                 : path.StartsWithSegments("/api/debt-collector-master", StringComparison.OrdinalIgnoreCase) ? ("ERR-DCM-400", "ERR-DCM-500")
                 : path.StartsWithSegments("/api/debt-collector-transfer", StringComparison.OrdinalIgnoreCase) ? ("ERR-DCT-400", "ERR-DCT-500")
                 : path.StartsWithSegments("/api/debt-collector-diary", StringComparison.OrdinalIgnoreCase) ? ("ERR-DCD-400", "ERR-DCD-500")
+                : path.StartsWithSegments("/api/collections-reports", StringComparison.OrdinalIgnoreCase) ? ("ERR-CRP-400", "ERR-CRP-500")
                 : (validationIdentityCode, fallbackIdentityCode);
             var (status, code, detail) = ex switch
             {
@@ -231,6 +232,10 @@ public class ExceptionHandlingMiddleware
                 DebtCollectorDiaryValidationException => (400, "ERR-DCD-400", ex.Message),
                 DebtCollectorDiaryForbiddenException => (403, "ERR-DCD-403", ex.Message),
                 DebtCollectorDiaryNumberingException => (503, "ERR-DCD-503", ex.Message),
+
+            CollectionsReportNotFoundException => (404, "ERR-CRP-404", ex.Message),
+            CollectionsReportConflictException => (409, "ERR-CRP-409", ex.Message),
+            CollectionsReportValidationException => (400, "ERR-CRP-400", ex.Message),
 
                 // ---- shared: validation failures and unhandled fallback (path-scoped code) ----
                 FluentValidation.ValidationException v => (StatusCodes.Status400BadRequest, validationCollectionsCode, v.Message),
