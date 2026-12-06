@@ -4,7 +4,10 @@ namespace Finnova.Models.Contracts.DebtCollectorDiary;
 
 public sealed record IdName(Guid Id, string Name);
 
-public sealed record RemarkTypeOption(string Code, List<string> SubTypes);
+public sealed record RemarkSubTypeOption(string Code, string Label);
+
+/// <summary>A remark type and its sub-types, both read from Lookup Master (module Collections).</summary>
+public sealed record RemarkTypeOption(string Code, string Label, List<RemarkSubTypeOption> SubTypes);
 
 public sealed record DiaryCurrentUser(Guid Id, string Name, bool IsCollector, Guid? CollectorId);
 
@@ -33,6 +36,10 @@ public sealed record CreateRemarkRequest(
 
 public sealed record CloseRemarkRequest(string? Comments);
 
+/// <summary>Author edit of own remark. <paramref name="RowVersion"/> is the value returned with the remark (base64).</summary>
+public sealed record EditRemarkRequest(
+    string RemarkType, string RemarkSubType, string Comments, RemarkVisibility Visibility, DateOnly? NextActionDate, string RowVersion);
+
 public sealed record RemarkResponse(
     Guid Id, Guid DiaryId, string DiaryNumber, int Sequence, string ReferenceNumber,
     Guid AccountId, string AccountNumber, string CustomerName,
@@ -41,12 +48,22 @@ public sealed record RemarkResponse(
     Guid? AssignedUserId, string? AssignedUserName,
     DateOnly? NextActionStartDate, DateOnly? NextActionEndDate, DateOnly? NextActionDate,
     string? ChequeNumber, Guid? ParentRemarkId, RemarkTaskStatus TaskStatus,
-    DateTime CreatedAtUtc, DateTime? ClosedAtUtc, bool IsOverdue);
+    DateTime CreatedAtUtc, DateTime? ClosedAtUtc, bool IsOverdue,
+    string RowVersion, int EditCount, int ImageCount);
 
 public sealed record RemarkEventResponse(
     Guid Id, RemarkEventType EventType, Guid ActorUserId, string ActorName, string? ToUserName, string? Note, DateTime OccurredAtUtc);
 
-public sealed record RemarkDetailResponse(RemarkResponse Remark, List<RemarkEventResponse> Events);
+public sealed record RemarkEditResponse(
+    Guid Id, Guid EditorUserId, string EditorName, DateTime EditedAtUtc,
+    Dictionary<string, string?> OldValues, Dictionary<string, string?> NewValues);
+
+public sealed record RemarkImageResponse(
+    Guid Id, string FileName, string ContentType, long SizeBytes, Guid UploadedByUserId, string UploadedByName, DateTime UploadedAtUtc);
+
+public sealed record RemarkDetailResponse(
+    RemarkResponse Remark, List<RemarkEventResponse> Events, List<RemarkEditResponse> Edits, List<RemarkImageResponse> Images,
+    bool CanEdit);
 
 public sealed record DiaryDetailResponse(
     Guid Id, string DiaryNumber, Guid AccountId, string AccountNumber, string CustomerName,

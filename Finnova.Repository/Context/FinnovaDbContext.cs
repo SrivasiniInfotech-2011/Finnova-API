@@ -37,6 +37,8 @@ public class FinnovaDbContext : DbContext
     public DbSet<DebtCollectorDiary> DebtCollectorDiaries => Set<DebtCollectorDiary>();
     public DbSet<DebtCollectorRemark> DebtCollectorRemarks => Set<DebtCollectorRemark>();
     public DbSet<DebtCollectorRemarkEvent> DebtCollectorRemarkEvents => Set<DebtCollectorRemarkEvent>();
+    public DbSet<DebtCollectorRemarkEdit> DebtCollectorRemarkEdits => Set<DebtCollectorRemarkEdit>();
+    public DbSet<DebtCollectorRemarkImage> DebtCollectorRemarkImages => Set<DebtCollectorRemarkImage>();
     public DbSet<EntityMaster> Entities => Set<EntityMaster>();
     public DbSet<EntityAuditEntry> EntityAuditEntries => Set<EntityAuditEntry>();
     public DbSet<UserAccount> UserAccounts => Set<UserAccount>();

@@ -1,3 +1,4 @@
+using Finnova.Service.Storage;
 using Finnova.Repository;
 using Finnova.Service;
 using Finnova.Service.Authorization;
@@ -91,6 +92,9 @@ builder.Services.Configure<Finnova.Service.CollectorMaster.DebtCollectorMasterOp
 builder.Services.Configure<Finnova.Service.DebtCollection.DebtCollectionOptions>(
     builder.Configuration.GetSection(Finnova.Service.DebtCollection.DebtCollectionOptions.SectionName));
 builder.Services.AddHostedService<Finnova.Service.DebtCollection.DebtCollectorAutoAssignmentWorker>();
+// Debt collector diary images (FINNOVA-70): bytes go to the platform blob storage (BlobStorage section, Azure or AWS);
+// the container is DebtCollectorDiary:Images:Container.
+builder.Services.AddBlobStorage(builder.Configuration);
 // Collections reports (FINNOVA-73): overdue snapshot batch and report scheduler
 // (disable with CollectionsReports:SnapshotWorkerEnabled=false and CollectionsReports:SchedulerEnabled=false).
 builder.Services.AddHostedService<Finnova.Service.CollectionsReports.Snapshots.OdSnapshotWorker>();

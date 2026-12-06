@@ -49,6 +49,18 @@ public interface IDebtCollectorDiaryRepository
         Guid diaryId, DebtCollectorRemark remark, DebtCollectorRemarkEvent ev,
         DebtCollectorRemark? parent, DebtCollectorRemarkEvent? parentEvent, CancellationToken ct);
 
+    /// <summary>Makes the next save fail with a concurrency exception when the stored row version differs from <paramref name="version"/>.</summary>
+    void SetExpectedRowVersion(DebtCollectorRemark remark, byte[] version);
+    void AddEdit(DebtCollectorRemarkEdit edit);
+    Task<Dictionary<Guid, int>> GetEditCountsAsync(IReadOnlyCollection<Guid> remarkIds, CancellationToken ct);
+    Task<Dictionary<Guid, int>> GetImageCountsAsync(IReadOnlyCollection<Guid> remarkIds, CancellationToken ct);
+    Task<List<DebtCollectorRemarkEdit>> GetEditsAsync(Guid remarkId, CancellationToken ct);
+    /// <summary>Images of the remark that are not deleted, oldest first.</summary>
+    Task<List<DebtCollectorRemarkImage>> GetImagesAsync(Guid remarkId, CancellationToken ct);
+    /// <summary>Tracked image of the remark that is not deleted.</summary>
+    Task<DebtCollectorRemarkImage?> GetImageAsync(Guid remarkId, Guid imageId, CancellationToken ct);
+    void AddImage(DebtCollectorRemarkImage image);
+
     Task SaveAsync(CancellationToken ct);
     void AddEvent(DebtCollectorRemarkEvent ev);
 

@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Finnova.Models.Contracts.Common;
 using Finnova.Models.Contracts.DebtCollectorDiary;
 using Finnova.Models.Domain.Exceptions;
+using Finnova.Models.Domain.ValueObjects;
 using Finnova.Repository.Interfaces;
 using Finnova.Service.Authorization;
 using Finnova.Service.CollectorDiary.Commands;
@@ -17,6 +18,8 @@ namespace Finnova.SystemAdminService.Controllers;
 [Route("api/debt-collector-diary")]
 public class DebtCollectorDiaryController(IMediator mediator) : ControllerBase
 {
+    private const long ImageRequestLimit = 27L * 1024 * 1024;   // 5 images of 5 MB plus form overhead
+
     [HttpGet("references")]
     [Authorize(Policy = ProgramAccessPolicyNames.DebtCollectorDiaryQuery)]
     public async Task<ActionResult<DiaryReferencesResponse>> GetReferences()
@@ -61,6 +64,53 @@ public class DebtCollectorDiaryController(IMediator mediator) : ControllerBase
     {
         var result = await mediator.Send(new CreateRemarkCommand(r, ActorId(), idempotencyKey));
         return CreatedAtAction(nameof(GetRemark), new { id = result.Id }, result);
+    }
+
+    /// <summary>The author edits own remark while its task is open. 409 when the row version is stale.</summary>
+    [HttpPut("remarks/{id:guid}")]
+    [Authorize(Policy = ProgramAccessPolicyNames.DebtCollectorDiaryModify)]
+    public async Task<ActionResult<RemarkResponse>> EditRemark(Guid id, [FromBody] EditRemarkRequest r)
+        => Ok(await mediator.Send(new EditRemarkCommand(id, r, ActorId())));
+
+    /// <summary>Attach jpg or png images (multipart field "files", max 5 MB each, max 5 per remark).</summary>
+    [HttpPost("remarks/{id:guid}/images")]
+    [Authorize(Policy = ProgramAccessPolicyNames.DebtCollectorDiaryAdd)]
+    [Consumes("multipart/form-data")]
+    [RequestSizeLimit(ImageRequestLimit)]
+    [RequestFormLimits(MultipartBodyLengthLimit = ImageRequestLimit)]
+    public async Task<ActionResult<List<RemarkImageResponse>>> AddImages(Guid id, [FromForm] List<IFormFile> files)
+    {
+        var uploads = new List<DiaryImageUpload>();
+        foreach (var f in files)
+        {
+            if (f.Length > DiaryRules.MaxImageBytes)
+                throw new DebtCollectorDiaryValidationException($"{DiaryRules.SanitizeFileName(f.FileName)} is larger than 5 MB.");
+            await using var s = f.OpenReadStream();
+            using var ms = new MemoryStream((int)f.Length);
+            await s.CopyToAsync(ms);
+            uploads.Add(new DiaryImageUpload(f.FileName, f.ContentType, ms.ToArray()));
+        }
+        return StatusCode(StatusCodes.Status201Created, await mediator.Send(new AddRemarkImagesCommand(id, uploads, ActorId())));
+    }
+
+    /// <summary>Image bytes, visible to whoever may see the remark.</summary>
+    [HttpGet("remarks/{id:guid}/images/{imageId:guid}")]
+    [Authorize(Policy = ProgramAccessPolicyNames.DebtCollectorDiaryQuery)]
+    public async Task<IActionResult> GetImage(Guid id, Guid imageId)
+    {
+        var image = await mediator.Send(new GetRemarkImageQuery(id, imageId, ActorId()));
+        Response.Headers["X-Content-Type-Options"] = "nosniff";
+        Response.Headers["Cache-Control"] = "private, no-store";
+        return File(image.Content, image.ContentType);
+    }
+
+    /// <summary>Soft delete by the author while the task is open.</summary>
+    [HttpDelete("remarks/{id:guid}/images/{imageId:guid}")]
+    [Authorize(Policy = ProgramAccessPolicyNames.DebtCollectorDiaryModify)]
+    public async Task<IActionResult> DeleteImage(Guid id, Guid imageId)
+    {
+        await mediator.Send(new DeleteRemarkImageCommand(id, imageId, ActorId()));
+        return NoContent();
     }
 
     [HttpPost("remarks/{id:guid}/close")]

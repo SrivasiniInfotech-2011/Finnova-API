@@ -187,6 +187,41 @@ public class DebtCollectorDiaryRepository(FinnovaDbContext db) : IDebtCollectorD
         }
     }
 
+    public void SetExpectedRowVersion(DebtCollectorRemark remark, byte[] version) =>
+        db.Entry(remark).Property(x => x.RowVersion).OriginalValue = version;
+
+    public void AddEdit(DebtCollectorRemarkEdit edit) => db.DebtCollectorRemarkEdits.Add(edit);
+
+    public async Task<Dictionary<Guid, int>> GetEditCountsAsync(IReadOnlyCollection<Guid> remarkIds, CancellationToken ct)
+    {
+        var ids = remarkIds.Distinct().ToList();
+        if (ids.Count == 0) return new();
+        var rows = await db.DebtCollectorRemarkEdits.AsNoTracking().Where(e => ids.Contains(e.RemarkId))
+            .GroupBy(e => e.RemarkId).Select(g => new { g.Key, Count = g.Count() }).ToListAsync(ct);
+        return rows.ToDictionary(x => x.Key, x => x.Count);
+    }
+
+    public async Task<Dictionary<Guid, int>> GetImageCountsAsync(IReadOnlyCollection<Guid> remarkIds, CancellationToken ct)
+    {
+        var ids = remarkIds.Distinct().ToList();
+        if (ids.Count == 0) return new();
+        var rows = await db.DebtCollectorRemarkImages.AsNoTracking().Where(i => !i.IsDeleted && ids.Contains(i.RemarkId))
+            .GroupBy(i => i.RemarkId).Select(g => new { g.Key, Count = g.Count() }).ToListAsync(ct);
+        return rows.ToDictionary(x => x.Key, x => x.Count);
+    }
+
+    public Task<List<DebtCollectorRemarkEdit>> GetEditsAsync(Guid remarkId, CancellationToken ct) =>
+        db.DebtCollectorRemarkEdits.AsNoTracking().Where(e => e.RemarkId == remarkId).OrderBy(e => e.EditedAtUtc).ToListAsync(ct);
+
+    public Task<List<DebtCollectorRemarkImage>> GetImagesAsync(Guid remarkId, CancellationToken ct) =>
+        db.DebtCollectorRemarkImages.AsNoTracking().Where(i => i.RemarkId == remarkId && !i.IsDeleted)
+            .OrderBy(i => i.UploadedAtUtc).ThenBy(i => i.Id).ToListAsync(ct);
+
+    public Task<DebtCollectorRemarkImage?> GetImageAsync(Guid remarkId, Guid imageId, CancellationToken ct) =>
+        db.DebtCollectorRemarkImages.FirstOrDefaultAsync(i => i.Id == imageId && i.RemarkId == remarkId && !i.IsDeleted, ct);
+
+    public void AddImage(DebtCollectorRemarkImage image) => db.DebtCollectorRemarkImages.Add(image);
+
     public Task SaveAsync(CancellationToken ct) => db.SaveChangesAsync(ct);
 
     public void AddEvent(DebtCollectorRemarkEvent ev) => db.DebtCollectorRemarkEvents.Add(ev);

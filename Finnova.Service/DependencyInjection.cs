@@ -126,6 +126,12 @@ public static class DependencyInjection
         services.AddScoped<Finnova.Service.CollectionsReports.Ports.IProvisionAmountSource, Finnova.Service.CollectionsReports.Ports.NullProvisionAmountSource>();
         services.AddScoped<Finnova.Service.CollectionsReports.Ports.IReportMailer, Finnova.Service.CollectionsReports.Ports.NotConfiguredReportMailer>();
 
+        // Debt collector diary images (FINNOVA-70): bytes go through IBlobStorageService, which a host registers with AddBlobStorage.
+        // It is resolved on first use, so hosts without blob settings still start.
+        services.Configure<Finnova.Service.CollectorDiary.Images.DiaryImageOptions>(
+            configuration.GetSection(Finnova.Service.CollectorDiary.Images.DiaryImageOptions.SectionName));
+        services.AddScoped<Finnova.Service.CollectorDiary.Images.IDiaryImageStore, Finnova.Service.CollectorDiary.Images.BlobDiaryImageStore>();
+
         // Feature graphs shared by every host that scans their handlers.
         services.AddCustomerServices();
         services.AddGLPorts();

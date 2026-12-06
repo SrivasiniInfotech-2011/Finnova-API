@@ -1,6 +1,7 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Finnova.Models.Domain.Entities;
+using Finnova.Models.Domain.ValueObjects;
 
 namespace Finnova.Repository.Configuration;
 
@@ -51,7 +52,7 @@ public class LookupValueConfiguration : IEntityTypeConfiguration<LookupValue>
             UpdatedAt = SeedDate,
         };
 
-        return new[]
+        return DiaryRemarkSeed((id, m, t, c, val, o) => V(id, m, t, c, val, o)).Concat(new[]
         {
             // A System-Locked set demonstrating R3 protection (TC-LKP-02).
             V(1, "SystemAdmin", "SYS_TXN_TYPE", "DEBIT", "Debit", 1, locked: true),
@@ -73,6 +74,23 @@ public class LookupValueConfiguration : IEntityTypeConfiguration<LookupValue>
             V(107, "SystemAdmin", "CURRENCY", "AUD", "Australian Dollar (AUD)", 8, locked: true),
             V(108, "SystemAdmin", "CURRENCY", "SGD", "Singapore Dollar (SGD)", 9, locked: true),
             V(109, "SystemAdmin", "CURRENCY", "CHF", "Swiss Franc (CHF)", 10, locked: true),
-        };
+        });
+    }
+
+    // Debt Collector Diary remark types (ids 200..203) and sub-types (ids 210..), not system locked so administrators can
+    // extend them. A sub-type code is "{TypeCode}.{SubTypeCode}" (FINNOVA-70, assumption A17).
+    private static IEnumerable<LookupValue> DiaryRemarkSeed(
+        Func<int, string, string, string, string, int, LookupValue> v)
+    {
+        var typeOrder = 0;
+        var subId = 210;
+        foreach (var (type, subs) in DiaryRules.DefaultCatalogue)
+        {
+            typeOrder++;
+            yield return v(199 + typeOrder, DiaryRules.LookupModule, DiaryRules.TypeLookupType, type, type, typeOrder);
+            var subOrder = 0;
+            foreach (var sub in subs)
+                yield return v(subId++, DiaryRules.LookupModule, DiaryRules.SubTypeLookupType, DiaryRules.SubTypeLookupCode(type, sub), sub, ++subOrder);
+        }
     }
 }

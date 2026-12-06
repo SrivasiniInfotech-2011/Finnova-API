@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection.Extensions;
 ﻿using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
@@ -38,9 +39,15 @@ public class SystemAdminAppFactory : WebApplicationFactory<Finnova.SystemAdminSe
             // registered"). Strip every EF-related descriptor for this context before re-adding.
             RemoveEfRegistrations(services);
 
+            // Diary images: keep the bytes in memory instead of blob storage.
+            services.RemoveAll<Finnova.Service.CollectorDiary.Images.IDiaryImageStore>();
+            services.AddSingleton<Finnova.Tests.Unit.InMemoryDiaryImageStore>();
+            services.AddSingleton<Finnova.Service.CollectorDiary.Images.IDiaryImageStore>(
+                sp => sp.GetRequiredService<Finnova.Tests.Unit.InMemoryDiaryImageStore>());
+
             // Re-add FinnovaDbContext on the EF Core InMemory provider.
             services.AddDbContext<FinnovaDbContext>(options =>
-                options.UseInMemoryDatabase(_databaseName)
+                options.UseInMemoryDatabase(_databaseName).AddInterceptors(new Finnova.Tests.Unit.RowVersionStampInterceptor())
                     .ConfigureWarnings(warnings => warnings.Ignore(InMemoryEventId.TransactionIgnoredWarning)));
 
             // Build the model + apply the entity HasData seed, then add test rows.

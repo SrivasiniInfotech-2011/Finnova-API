@@ -232,6 +232,7 @@ public class ExceptionHandlingMiddleware
                 DebtCollectorDiaryValidationException => (400, "ERR-DCD-400", ex.Message),
                 DebtCollectorDiaryForbiddenException => (403, "ERR-DCD-403", ex.Message),
                 DebtCollectorDiaryNumberingException => (503, "ERR-DCD-503", ex.Message),
+                DebtCollectorDiaryStorageException => (503, "ERR-DCD-503", ex.Message),
 
             CollectionsReportNotFoundException => (404, "ERR-CRP-404", ex.Message),
             CollectionsReportConflictException => (409, "ERR-CRP-409", ex.Message),

@@ -35,6 +35,7 @@ public class DebtCollectorRemarkConfiguration : IEntityTypeConfiguration<DebtCol
         b.Property(x => x.TaskStatus).HasConversion<string>().HasMaxLength(20);
         b.Property(x => x.ChequeNumber).HasMaxLength(20);
         b.Property(x => x.IdempotencyKey).HasMaxLength(100);
+        b.Property(x => x.RowVersion).IsRowVersion();
         b.HasOne(x => x.Diary).WithMany(d => d.Remarks).HasForeignKey(x => x.DiaryId).OnDelete(DeleteBehavior.Restrict);
         b.HasIndex(x => x.ReferenceNumber).IsUnique();
         b.HasIndex(x => new { x.DiaryId, x.Sequence }).IsUnique();
@@ -55,6 +56,34 @@ public class DebtCollectorRemarkEventConfiguration : IEntityTypeConfiguration<De
         b.Property(x => x.EventType).HasConversion<string>().HasMaxLength(20);
         b.Property(x => x.Note).HasMaxLength(500);
         b.HasIndex(x => new { x.RemarkId, x.OccurredAtUtc });
+        b.HasIndex(x => x.DiaryId);
+    }
+}
+
+public class DebtCollectorRemarkEditConfiguration : IEntityTypeConfiguration<DebtCollectorRemarkEdit>
+{
+    public void Configure(EntityTypeBuilder<DebtCollectorRemarkEdit> b)
+    {
+        b.ToTable("debt_collector_remark_edits");
+        b.HasKey(x => x.Id);
+        b.Property(x => x.OldValuesJson).IsRequired();
+        b.Property(x => x.NewValuesJson).IsRequired();
+        b.HasIndex(x => new { x.RemarkId, x.EditedAtUtc });
+        b.HasIndex(x => x.DiaryId);
+    }
+}
+
+public class DebtCollectorRemarkImageConfiguration : IEntityTypeConfiguration<DebtCollectorRemarkImage>
+{
+    public void Configure(EntityTypeBuilder<DebtCollectorRemarkImage> b)
+    {
+        b.ToTable("debt_collector_remark_images");
+        b.HasKey(x => x.Id);
+        b.Property(x => x.FileName).IsRequired().HasMaxLength(200);
+        b.Property(x => x.ContentType).IsRequired().HasMaxLength(50);
+        b.Property(x => x.StorageKey).IsRequired().HasMaxLength(300);
+        b.Property(x => x.ContentHash).IsRequired().HasMaxLength(64);
+        b.HasIndex(x => new { x.RemarkId, x.IsDeleted });
         b.HasIndex(x => x.DiaryId);
     }
 }

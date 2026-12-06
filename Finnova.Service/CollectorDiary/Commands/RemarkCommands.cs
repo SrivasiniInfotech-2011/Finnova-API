@@ -17,10 +17,11 @@ public sealed record CreateRemarkCommand(CreateRemarkRequest Request, Guid Actor
 public sealed record CloseRemarkCommand(Guid RemarkId, string? Comments, Guid ActorUserId) : IRequest<RemarkResponse>;
 
 public sealed class CreateRemarkCommandHandler(
-    IDebtCollectorDiaryRepository repo, IMediator mediator, IClock clock)
+    IDebtCollectorDiaryRepository repo, IMediator mediator, IClock clock, ILookupReferencePort lookups)
     : IRequestHandler<CreateRemarkCommand, RemarkResponse>
 {
     public const string DiaryDocumentType = "DebtCollectorDiary";
+    public const string TypeMessage = "Remarks Type and Sub-Type are required and must be a listed combination.";
 
     public async Task<RemarkResponse> Handle(CreateRemarkCommand cmd, CancellationToken ct)
     {
@@ -38,8 +39,8 @@ public sealed class CreateRemarkCommandHandler(
         if (comments.Length == 0) throw new DebtCollectorDiaryValidationException("Comments are required.");
         if (comments.Length > DiaryRules.MaxComments)
             throw new DebtCollectorDiaryValidationException($"Comments must not exceed {DiaryRules.MaxComments} characters.");
-        if (!DiaryRules.IsValidType(r.RemarkType, r.RemarkSubType))
-            throw new DebtCollectorDiaryValidationException("Remarks Type and Sub-Type are required and must be a listed combination.");
+        if (!DiaryCatalog.IsListed(await DiaryCatalog.LoadAsync(lookups, ct), r.RemarkType, r.RemarkSubType))
+            throw new DebtCollectorDiaryValidationException(TypeMessage);
         if (!Enum.IsDefined(r.ActionType)) throw new DebtCollectorDiaryValidationException("Action is invalid.");
         if (!Enum.IsDefined(r.Visibility)) throw new DebtCollectorDiaryValidationException("Visibility is invalid.");
         if (DiaryRules.ValidateNextActionDate(r.ActionType, r.NextActionDate, today) is { } dateError)
@@ -65,9 +66,7 @@ public sealed class CreateRemarkCommandHandler(
         else
         {
             // A collector records remarks only for the accounts assigned to them (FRS 12.4.1). Other users are not restricted.
-            var collector = await repo.GetCollectorByUserAsync(actor, ct);
-            if (collector is not null && !await repo.IsAssignedToCollectorAsync(account.Id, collector.Id, ct))
-                throw new DebtCollectorDiaryForbiddenException("The account is not assigned to you.");
+            await DiaryMapper.EnsureCollectorMayWriteAsync(repo, account.Id, actor, ct);
         }
 
         // ---- assignment ----

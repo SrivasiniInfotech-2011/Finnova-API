@@ -14,3 +14,6 @@ public class DebtCollectorDiaryForbiddenException(string message) : Exception(me
 
 /// <summary>Maps to ERR-DCD-503 (Document Number Control has no usable scheme for the diary number).</summary>
 public class DebtCollectorDiaryNumberingException(string message) : Exception(message);
+
+/// <summary>Maps to ERR-DCD-503 (the image storage is not configured or failed).</summary>
+public class DebtCollectorDiaryStorageException(string message, Exception? inner = null) : Exception(message, inner);

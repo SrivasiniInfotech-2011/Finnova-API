@@ -31,6 +31,10 @@ public class DebtCollectorDiaryApiTests : IClassFixture<SystemAdminAppFactory>
         new object[] { "GET", "/api/debt-collector-diary/pending" },
         new object[] { "GET", "/api/debt-collector-diary/query?accountNumber=X" },
         new object[] { "POST", "/api/debt-collector-diary/remarks" },
+        new object[] { "PUT", "/api/debt-collector-diary/remarks/00000000-0000-0000-0000-000000000001" },
+        new object[] { "POST", "/api/debt-collector-diary/remarks/00000000-0000-0000-0000-000000000001/images" },
+        new object[] { "GET", "/api/debt-collector-diary/remarks/00000000-0000-0000-0000-000000000001/images/00000000-0000-0000-0000-000000000002" },
+        new object[] { "DELETE", "/api/debt-collector-diary/remarks/00000000-0000-0000-0000-000000000001/images/00000000-0000-0000-0000-000000000002" },
     };
 
     [Theory]
@@ -112,6 +116,107 @@ public class DebtCollectorDiaryApiTests : IClassFixture<SystemAdminAppFactory>
         Assert.Equal(HttpStatusCode.OK, (await c.GetAsync($"/api/debt-collector-diary/accounts/{accountId}/odi")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await c.GetAsync($"/api/debt-collector-diary/accounts/{accountId}/soa")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await c.GetAsync($"/api/debt-collector-diary/accounts/{accountId}/history")).StatusCode);
+    }
+
+    private static readonly byte[] JpegBytes = { 0xFF, 0xD8, 0xFF, 0xE0, 0, 0x10, 0x4A, 0x46 };
+    private static readonly byte[] PngBytes = { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0, 0 };
+
+    private static MultipartFormDataContent Files(params (string Name, string Type, byte[] Bytes)[] files)
+    {
+        var form = new MultipartFormDataContent();
+        foreach (var (name, type, bytes) in files)
+        {
+            var part = new ByteArrayContent(bytes);
+            part.Headers.ContentType = new MediaTypeHeaderValue(type);
+            form.Add(part, "files", name);
+        }
+        return form;
+    }
+
+    [Fact]
+    public async Task References_ComeFromTheSeededLookupMaster_WithTheFormerCatalogue()
+    {
+        var refs = await Json(await Client(DevJwt.SystemAdmin()).GetAsync("/api/debt-collector-diary/references"));
+        var types = refs.GetProperty("remarkTypes").EnumerateArray().ToList();
+        Assert.Equal(new[] { "CRS", "Collections", "Delinquency", "General" }, types.Select(t => t.GetProperty("code").GetString()));
+        var collections = types.Single(t => t.GetProperty("code").GetString() == "Collections");
+        Assert.Equal(new[] { "PTP", "Call", "Visit", "Notice", "Dispute", "Other" },
+            collections.GetProperty("subTypes").EnumerateArray().Select(s => s.GetProperty("code").GetString()));
+    }
+
+    [Fact]
+    public async Task EditAndImages_Flow_EditHistoryConflictAndConfidentialImageVisibility()
+    {
+        var accountId = SeedAccount("ACC-EDIT");
+        var author = DevJwt.SystemAdmin();
+        var other = DevJwt.SystemAdmin();
+        var c = Client(author);
+        var due = DateTime.UtcNow.AddDays(30).ToString("yyyy-MM-dd");
+        var created = await Json(await c.PostAsJsonAsync("/api/debt-collector-diary/remarks", Body(accountId, "SelfFollowUp", due, "Confidential")));
+        var id = created.GetProperty("id").GetString()!;
+        var version = created.GetProperty("rowVersion").GetString()!;
+        Assert.False(string.IsNullOrEmpty(version));
+
+        // edit by the author
+        var edit = await c.PutAsJsonAsync($"/api/debt-collector-diary/remarks/{id}", new
+        {
+            remarkType = "CRS", remarkSubType = "Query", comments = "Customer asked for a statement", visibility = "Confidential",
+            nextActionDate = due, rowVersion = version,
+        });
+        Assert.Equal(HttpStatusCode.OK, edit.StatusCode);
+        var edited = await Json(edit);
+        Assert.Equal(created.GetProperty("referenceNumber").GetString(), edited.GetProperty("referenceNumber").GetString());
+        Assert.Equal(1, edited.GetProperty("editCount").GetInt32());
+
+        // the old version is now stale: 409 and nothing overwritten
+        var stale = await c.PutAsJsonAsync($"/api/debt-collector-diary/remarks/{id}", new
+        {
+            remarkType = "CRS", remarkSubType = "Query", comments = "lost update", visibility = "Confidential", nextActionDate = due, rowVersion = version,
+        });
+        Assert.Equal(HttpStatusCode.Conflict, stale.StatusCode);
+        Assert.Equal("ERR-DCD-409", (await Json(stale)).GetProperty("code").GetString());
+
+        // someone else cannot edit (confidential: not found)
+        var foreign = await Client(other).PutAsJsonAsync($"/api/debt-collector-diary/remarks/{id}", new
+        {
+            remarkType = "CRS", remarkSubType = "Query", comments = "x", visibility = "Confidential", nextActionDate = due,
+            rowVersion = edited.GetProperty("rowVersion").GetString(),
+        });
+        Assert.Equal(HttpStatusCode.NotFound, foreign.StatusCode);
+
+        // images: upload jpg + png, reject a pdf and a fake jpg
+        var up = await c.PostAsync($"/api/debt-collector-diary/remarks/{id}/images", Files(("a.jpg", "image/jpeg", JpegBytes), ("b.png", "image/png", PngBytes)));
+        Assert.Equal(HttpStatusCode.Created, up.StatusCode);
+        var images = (await Json(up)).EnumerateArray().ToList();
+        Assert.Equal(2, images.Count);
+        var imageId = images[0].GetProperty("id").GetString()!;
+        var pdf = await c.PostAsync($"/api/debt-collector-diary/remarks/{id}/images", Files(("a.pdf", "application/pdf", new byte[] { 0x25, 0x50, 0x44, 0x46 })));
+        Assert.Equal(HttpStatusCode.BadRequest, pdf.StatusCode);
+        var fake = await c.PostAsync($"/api/debt-collector-diary/remarks/{id}/images", Files(("fake.jpg", "image/jpeg", new byte[] { 1, 2, 3, 4 })));
+        Assert.Equal(HttpStatusCode.BadRequest, fake.StatusCode);
+        Assert.Equal("ERR-DCD-400", (await Json(fake)).GetProperty("code").GetString());
+
+        // download: author yes, outsider 404 for a confidential remark
+        var download = await c.GetAsync($"/api/debt-collector-diary/remarks/{id}/images/{imageId}");
+        Assert.Equal(HttpStatusCode.OK, download.StatusCode);
+        Assert.Equal("image/jpeg", download.Content.Headers.ContentType!.MediaType);
+        Assert.Equal(JpegBytes, await download.Content.ReadAsByteArrayAsync());
+        Assert.Equal(HttpStatusCode.NotFound, (await Client(other).GetAsync($"/api/debt-collector-diary/remarks/{id}/images/{imageId}")).StatusCode);
+
+        // detail shows the history and the images
+        var detail = await Json(await c.GetAsync($"/api/debt-collector-diary/remarks/{id}"));
+        Assert.Equal(1, detail.GetProperty("edits").GetArrayLength());
+        Assert.Equal(2, detail.GetProperty("images").GetArrayLength());
+        Assert.True(detail.GetProperty("canEdit").GetBoolean());
+        var outsiderView = await Client(other).GetAsync($"/api/debt-collector-diary/remarks/{id}");
+        Assert.Equal(HttpStatusCode.NotFound, outsiderView.StatusCode);
+
+        // soft delete, then the image is gone; a closed task blocks further changes
+        Assert.Equal(HttpStatusCode.NoContent, (await c.DeleteAsync($"/api/debt-collector-diary/remarks/{id}/images/{imageId}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await c.GetAsync($"/api/debt-collector-diary/remarks/{id}/images/{imageId}")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await c.PostAsJsonAsync($"/api/debt-collector-diary/remarks/{id}/close", new { comments = "done" })).StatusCode);
+        var late = await c.PostAsync($"/api/debt-collector-diary/remarks/{id}/images", Files(("c.jpg", "image/jpeg", JpegBytes)));
+        Assert.Equal(HttpStatusCode.Conflict, late.StatusCode);
     }
 
     [Fact]

@@ -22,7 +22,7 @@ public sealed record GetDiaryDetailQuery(Guid DiaryId, Guid ActorUserId) : IRequ
 public sealed record GetOdiQuery(Guid AccountId) : IRequest<OdiResponse>;
 public sealed record GetSoaQuery(Guid AccountId) : IRequest<SoaResponse>;
 
-public sealed class GetDiaryReferencesQueryHandler(IDebtCollectorDiaryRepository repo, IClock clock)
+public sealed class GetDiaryReferencesQueryHandler(IDebtCollectorDiaryRepository repo, IClock clock, ILookupReferencePort lookups)
     : IRequestHandler<GetDiaryReferencesQuery, DiaryReferencesResponse>
 {
     public async Task<DiaryReferencesResponse> Handle(GetDiaryReferencesQuery q, CancellationToken ct)
@@ -30,7 +30,7 @@ public sealed class GetDiaryReferencesQueryHandler(IDebtCollectorDiaryRepository
         var names = await repo.GetUserNamesAsync(new[] { q.ActorUserId }, ct);
         var collector = await repo.GetCollectorByUserAsync(q.ActorUserId, ct);
         return new DiaryReferencesResponse(
-            DiaryRules.RemarkTypes.Select(kv => new RemarkTypeOption(kv.Key, kv.Value.ToList())).ToList(),
+            await DiaryCatalog.LoadAsync(lookups, ct),
             await repo.GetBranchesAsync(ct),
             new DiaryCurrentUser(q.ActorUserId, names.GetValueOrDefault(q.ActorUserId, "Current user"), collector is not null, collector?.Id),
             DiaryClock.Today(clock));
@@ -87,12 +87,21 @@ public sealed class GetRemarkDetailQueryHandler(IDebtCollectorDiaryRepository re
     {
         var remark = await DiaryMapper.GetVisibleAsync(repo, q.RemarkId, q.ActorUserId, ct);
         var events = await repo.GetEventsAsync(remark.Id, ct);
+        var edits = await repo.GetEditsAsync(remark.Id, ct);
+        var images = await repo.GetImagesAsync(remark.Id, ct);
         var names = await repo.GetUserNamesAsync(
-            events.SelectMany(e => new[] { e.ActorUserId, e.ToUserId ?? Guid.Empty }).Where(x => x != Guid.Empty).ToList(), ct);
+            events.SelectMany(e => new[] { e.ActorUserId, e.ToUserId ?? Guid.Empty })
+                .Concat(edits.Select(e => e.EditorUserId)).Concat(images.Select(i => i.UploadedByUserId))
+                .Where(x => x != Guid.Empty).ToList(), ct);
         var mapped = (await DiaryMapper.MapAsync(repo, new[] { remark }, DiaryClock.Today(clock), ct))[0];
         return new RemarkDetailResponse(mapped, events.Select(e => new RemarkEventResponse(
             e.Id, e.EventType, e.ActorUserId, names.GetValueOrDefault(e.ActorUserId, "Unknown user"),
-            e.ToUserId is { } to ? names.GetValueOrDefault(to, "Unknown user") : null, e.Note, e.OccurredAtUtc)).ToList());
+            e.ToUserId is { } to ? names.GetValueOrDefault(to, "Unknown user") : null, e.Note, e.OccurredAtUtc)).ToList(),
+            edits.Select(e => new RemarkEditResponse(
+                e.Id, e.EditorUserId, names.GetValueOrDefault(e.EditorUserId, "Unknown user"), e.EditedAtUtc,
+                DiaryEditJson.Read(e.OldValuesJson), DiaryEditJson.Read(e.NewValuesJson))).ToList(),
+            images.Select(i => DiaryMapper.MapImage(i, names)).ToList(),
+            DiaryRules.CanEdit(remark.SenderUserId, q.ActorUserId, remark.TaskStatus));
     }
 }
 

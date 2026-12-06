@@ -3375,6 +3375,12 @@ namespace Finnova.Repository.Migrations
                         .HasMaxLength(30)
                         .HasColumnType("nvarchar(30)");
 
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
                     b.Property<Guid>("SenderUserId")
                         .HasColumnType("uniqueidentifier");
 
@@ -3413,6 +3419,41 @@ namespace Finnova.Repository.Migrations
                     b.HasIndex("AssignedUserId", "TaskStatus", "NextActionDate");
 
                     b.ToTable("debt_collector_remarks", (string)null);
+                });
+
+            modelBuilder.Entity("Finnova.Models.Domain.Entities.DebtCollectorRemarkEdit", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("DiaryId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("EditedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("EditorUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("NewValuesJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("OldValuesJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<Guid>("RemarkId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DiaryId");
+
+                    b.HasIndex("RemarkId", "EditedAtUtc");
+
+                    b.ToTable("debt_collector_remark_edits", (string)null);
                 });
 
             modelBuilder.Entity("Finnova.Models.Domain.Entities.DebtCollectorRemarkEvent", b =>
@@ -3455,6 +3496,65 @@ namespace Finnova.Repository.Migrations
                     b.HasIndex("RemarkId", "OccurredAtUtc");
 
                     b.ToTable("debt_collector_remark_events", (string)null);
+                });
+
+            modelBuilder.Entity("Finnova.Models.Domain.Entities.DebtCollectorRemarkImage", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ContentHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<DateTime?>("DeletedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("DeletedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("DiaryId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid>("RemarkId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<long>("SizeBytes")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("StorageKey")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<DateTime>("UploadedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("UploadedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DiaryId");
+
+                    b.HasIndex("RemarkId", "IsDeleted");
+
+                    b.ToTable("debt_collector_remark_images", (string)null);
                 });
 
             modelBuilder.Entity("Finnova.Models.Domain.Entities.DebtCollectorRuleAuditEntry", b =>
@@ -5696,6 +5796,266 @@ namespace Finnova.Repository.Migrations
                     b.ToTable("lookup_values", (string)null);
 
                     b.HasData(
+                        new
+                        {
+                            Id = new Guid("00000000-0000-0000-0001-000000000200"),
+                            Code = "CRS",
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 1,
+                            IsActive = true,
+                            IsSystemLocked = false,
+                            LookupType = "DIARY_REMARK_TYPE",
+                            Module = "Collections",
+                            UpdatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Value = "CRS"
+                        },
+                        new
+                        {
+                            Id = new Guid("00000000-0000-0000-0001-000000000210"),
+                            Code = "CRS.Query",
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 1,
+                            IsActive = true,
+                            IsSystemLocked = false,
+                            LookupType = "DIARY_REMARK_SUBTYPE",
+                            Module = "Collections",
+                            UpdatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Value = "Query"
+                        },
+                        new
+                        {
+                            Id = new Guid("00000000-0000-0000-0001-000000000211"),
+                            Code = "CRS.Complaint",
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 2,
+                            IsActive = true,
+                            IsSystemLocked = false,
+                            LookupType = "DIARY_REMARK_SUBTYPE",
+                            Module = "Collections",
+                            UpdatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Value = "Complaint"
+                        },
+                        new
+                        {
+                            Id = new Guid("00000000-0000-0000-0001-000000000212"),
+                            Code = "CRS.Request",
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 3,
+                            IsActive = true,
+                            IsSystemLocked = false,
+                            LookupType = "DIARY_REMARK_SUBTYPE",
+                            Module = "Collections",
+                            UpdatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Value = "Request"
+                        },
+                        new
+                        {
+                            Id = new Guid("00000000-0000-0000-0001-000000000213"),
+                            Code = "CRS.Other",
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 4,
+                            IsActive = true,
+                            IsSystemLocked = false,
+                            LookupType = "DIARY_REMARK_SUBTYPE",
+                            Module = "Collections",
+                            UpdatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Value = "Other"
+                        },
+                        new
+                        {
+                            Id = new Guid("00000000-0000-0000-0001-000000000201"),
+                            Code = "Collections",
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 2,
+                            IsActive = true,
+                            IsSystemLocked = false,
+                            LookupType = "DIARY_REMARK_TYPE",
+                            Module = "Collections",
+                            UpdatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Value = "Collections"
+                        },
+                        new
+                        {
+                            Id = new Guid("00000000-0000-0000-0001-000000000214"),
+                            Code = "Collections.PTP",
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 1,
+                            IsActive = true,
+                            IsSystemLocked = false,
+                            LookupType = "DIARY_REMARK_SUBTYPE",
+                            Module = "Collections",
+                            UpdatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Value = "PTP"
+                        },
+                        new
+                        {
+                            Id = new Guid("00000000-0000-0000-0001-000000000215"),
+                            Code = "Collections.Call",
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 2,
+                            IsActive = true,
+                            IsSystemLocked = false,
+                            LookupType = "DIARY_REMARK_SUBTYPE",
+                            Module = "Collections",
+                            UpdatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Value = "Call"
+                        },
+                        new
+                        {
+                            Id = new Guid("00000000-0000-0000-0001-000000000216"),
+                            Code = "Collections.Visit",
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 3,
+                            IsActive = true,
+                            IsSystemLocked = false,
+                            LookupType = "DIARY_REMARK_SUBTYPE",
+                            Module = "Collections",
+                            UpdatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Value = "Visit"
+                        },
+                        new
+                        {
+                            Id = new Guid("00000000-0000-0000-0001-000000000217"),
+                            Code = "Collections.Notice",
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 4,
+                            IsActive = true,
+                            IsSystemLocked = false,
+                            LookupType = "DIARY_REMARK_SUBTYPE",
+                            Module = "Collections",
+                            UpdatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Value = "Notice"
+                        },
+                        new
+                        {
+                            Id = new Guid("00000000-0000-0000-0001-000000000218"),
+                            Code = "Collections.Dispute",
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 5,
+                            IsActive = true,
+                            IsSystemLocked = false,
+                            LookupType = "DIARY_REMARK_SUBTYPE",
+                            Module = "Collections",
+                            UpdatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Value = "Dispute"
+                        },
+                        new
+                        {
+                            Id = new Guid("00000000-0000-0000-0001-000000000219"),
+                            Code = "Collections.Other",
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 6,
+                            IsActive = true,
+                            IsSystemLocked = false,
+                            LookupType = "DIARY_REMARK_SUBTYPE",
+                            Module = "Collections",
+                            UpdatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Value = "Other"
+                        },
+                        new
+                        {
+                            Id = new Guid("00000000-0000-0000-0001-000000000202"),
+                            Code = "Delinquency",
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 3,
+                            IsActive = true,
+                            IsSystemLocked = false,
+                            LookupType = "DIARY_REMARK_TYPE",
+                            Module = "Collections",
+                            UpdatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Value = "Delinquency"
+                        },
+                        new
+                        {
+                            Id = new Guid("00000000-0000-0000-0001-000000000220"),
+                            Code = "Delinquency.Skip",
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 1,
+                            IsActive = true,
+                            IsSystemLocked = false,
+                            LookupType = "DIARY_REMARK_SUBTYPE",
+                            Module = "Collections",
+                            UpdatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Value = "Skip"
+                        },
+                        new
+                        {
+                            Id = new Guid("00000000-0000-0000-0001-000000000221"),
+                            Code = "Delinquency.Repossession",
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 2,
+                            IsActive = true,
+                            IsSystemLocked = false,
+                            LookupType = "DIARY_REMARK_SUBTYPE",
+                            Module = "Collections",
+                            UpdatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Value = "Repossession"
+                        },
+                        new
+                        {
+                            Id = new Guid("00000000-0000-0000-0001-000000000222"),
+                            Code = "Delinquency.Legal",
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 3,
+                            IsActive = true,
+                            IsSystemLocked = false,
+                            LookupType = "DIARY_REMARK_SUBTYPE",
+                            Module = "Collections",
+                            UpdatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Value = "Legal"
+                        },
+                        new
+                        {
+                            Id = new Guid("00000000-0000-0000-0001-000000000223"),
+                            Code = "Delinquency.Other",
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 4,
+                            IsActive = true,
+                            IsSystemLocked = false,
+                            LookupType = "DIARY_REMARK_SUBTYPE",
+                            Module = "Collections",
+                            UpdatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Value = "Other"
+                        },
+                        new
+                        {
+                            Id = new Guid("00000000-0000-0000-0001-000000000203"),
+                            Code = "General",
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 4,
+                            IsActive = true,
+                            IsSystemLocked = false,
+                            LookupType = "DIARY_REMARK_TYPE",
+                            Module = "Collections",
+                            UpdatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Value = "General"
+                        },
+                        new
+                        {
+                            Id = new Guid("00000000-0000-0000-0001-000000000224"),
+                            Code = "General.Information",
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 1,
+                            IsActive = true,
+                            IsSystemLocked = false,
+                            LookupType = "DIARY_REMARK_SUBTYPE",
+                            Module = "Collections",
+                            UpdatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Value = "Information"
+                        },
+                        new
+                        {
+                            Id = new Guid("00000000-0000-0000-0001-000000000225"),
+                            Code = "General.Other",
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 2,
+                            IsActive = true,
+                            IsSystemLocked = false,
+                            LookupType = "DIARY_REMARK_SUBTYPE",
+                            Module = "Collections",
+                            UpdatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Value = "Other"
+                        },
                         new
                         {
                             Id = new Guid("00000000-0000-0000-0001-000000000001"),

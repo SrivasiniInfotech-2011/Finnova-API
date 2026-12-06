@@ -2,6 +2,8 @@
 
 > **Implementation status (2026-12-06):** Implemented on branch `feature/FINNOVA-29-debt-collection` in both repos (API in `e:\Finnova\Finnova-API`, UI in `E:\Finnova\Finnova-UI\Finnova-UI`). One EF migration `AddDebtCollectorDiary` (idempotent SQL in `docs/DebtCollection/AddDebtCollectorDiary.sql`). Where the code in the repository differs from this plan, **the repository is authoritative**. The 1,000-line draft of source blocks that was here was removed because it did not compile (wrong formatter namespace, stub prerequisites, an invalid test class); the real code is the source of truth. Fixes made while implementing: the service namespace is `Finnova.Service.CollectorDiary` (a namespace cannot equal the entity name `DebtCollectorDiary`); the idempotency unique index uses an explicit `IS NOT NULL` filter; remark sequences are allocated under the diary row version with retry.
 
+> **Change request status (2026-12-06):** Edit with history, image attachments and Lookup Master types are implemented (tasks 9 and 10) with one more migration, `ExtendDebtCollectorDiary` (idempotent SQL in `docs/DebtCollection/ExtendDebtCollectorDiary.sql`). The Debt Collector Dashboard is a separate future story and out of scope here.
+
 Migration generation (`dotnet ef migrations add AddDebtCollectorDiary --project Finnova.Repository --startup-project Finnova.SystemAdminService`) is an implementation command, not a source block. It is listed as task 5 and was run once the model was frozen.
 
 ## Tasks
@@ -40,9 +42,20 @@ Migration generation (`dotnet ef migrations add AddDebtCollectorDiary --project 
   - [x] 7.5 MODIFY `App.tsx` (four routes under `/collections/`) and `components/Layout.tsx` (four items in the Collections group)
 - [x] 8. UI tests: `utils/diaryValidation.test.ts` (6), `services/mock/debtCollectorDiary.mock.test.ts` (3), `pages/DebtCollectorDiary.test.tsx` (3)
 
+- [x] 9. Change request, API (`Finnova-API`)
+  - [x] 9.1 Models: `RowVersion` on the remark; entities `DebtCollectorRemarkEdit`, `DebtCollectorRemarkImage`; `DiaryRules` (catalogue constants, edit rules, diff, image rules); contracts (`EditRemarkRequest`, `RemarkEditResponse`, `RemarkImageResponse`, typed `RemarkTypeOption`); `DebtCollectorDiaryStorageException`
+  - [x] 9.2 Repository: configurations, DbSets, repository methods, Lookup seed (ids 200-203, 210-225) in `LookupValueConfiguration`
+  - [x] 9.3 Service: `DiaryCatalog`, `EditRemarkCommandHandler`, `RemarkImageCommands`, `Images/DiaryImageStore.cs`, registration in `AddFinnovaServices`
+  - [x] 9.4 Host: controller endpoints (PUT remark, images), 503 arm for storage, `AddBlobStorage` and `BlobStorage` / `DebtCollectorDiary:Images` settings in `Finnova.SystemAdminService`
+  - [x] 9.5 Migration `ExtendDebtCollectorDiary` and `docs/DebtCollection/ExtendDebtCollectorDiary.sql`
+  - [x] 9.6 Tests: rules (examples and four more FsCheck properties), handlers (Lookup, edit, images), integration (edit, images, seeded catalogue, 401 and 403 for four new endpoints)
+- [x] 10. Change request, UI (`Finnova-UI`): model, validation, service (interface, real, mock), `RemarkForm` (Lookup types, image picker), remark detail dialog (history, images, edit), page wiring, Vitest tests
+
 ## Completion check (run by an administrator)
 
 - `dotnet build`, `dotnet test` (all pass except the 10 SQL Server tests), `npm run build`, `npx vitest run` are green.
 - Create a DNC scheme for document type `DebtCollectorDiary` (for example Global, template `{SEQ}`, padding 5, start 15557). Without it the first remark returns 503.
+- Configure `BlobStorage` (Azure connection string or AWS keys) for the host; without it image upload and download return 503 and everything else works. Optionally set `DebtCollectorDiary:Images:Container`.
+- Administrators extend remark types in Lookup Master: module `Collections`, type `DIARY_REMARK_TYPE`; sub-types in `DIARY_REMARK_SUBTYPE` with code `{TypeCode}.{SubTypeCode}`.
 - Grant the `DebtCollectorDiary` program (Query, Add, Modify) to the users.
 - As a collector, open DC Diary, choose ACC-889021, save a Collections / PTP remark with Self Follow-Up and a future date. The reference is `{diary}-001` for the first remark and `-002` for the second. The task shows in My pending follow-ups and in the Inbox.
