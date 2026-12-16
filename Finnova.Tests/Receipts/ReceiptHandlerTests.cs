@@ -1,4 +1,4 @@
-﻿using Finnova.Models.Contracts.DocumentNumberControl;
+using Finnova.Models.Contracts.DocumentNumberControl;
 using Finnova.Models.Contracts.Receipts;
 using Finnova.Models.Domain.Enums;
 using Finnova.Models.Domain.Exceptions;
@@ -114,6 +114,18 @@ public sealed class ReceiptHandlerTests
         Assert.Null(result.Receipt.BankTransfer);
         var row = Assert.Single(result.Receipt.Denominations);
         Assert.Equal(500m, row.Amount);
+    }
+    [Fact]
+    public async Task Cash_receipt_stores_the_challan_with_the_deposit_bank_details()
+    {
+        var h = new Harness();
+        var result = await h.Save(ReceiptTestData.CashRequest(h.Seed));
+        var challan = Assert.IsType<ChallanDetailResponse>(result.Receipt.Challan);
+        Assert.Equal("CH-0001", challan.ChallanNo);
+        Assert.Equal(500m, challan.Amount);
+        Assert.Equal("Ravi Kumar", challan.DepositorName);
+        Assert.Equal("50200012345678", challan.AccountNo);
+        Assert.Equal(h.Seed.FaBankId, challan.FaBankAccountId);
     }
 
     [Fact]

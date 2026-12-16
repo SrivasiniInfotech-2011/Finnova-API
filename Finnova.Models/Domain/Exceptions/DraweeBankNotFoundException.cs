@@ -1,8 +1,8 @@
 namespace Finnova.Models.Domain.Exceptions;
 
 /// <summary>
-/// Thrown when an update, a challan-rule create, or a challan-rule update targets a drawee bank
-/// that does not exist (R5.4, R6.7). Maps to ERR-DRB-404.
+/// Thrown when an update targets a drawee bank
+/// that does not exist (R5.4). Maps to ERR-DRB-404.
 /// </summary>
 public class DraweeBankNotFoundException : Exception
 {

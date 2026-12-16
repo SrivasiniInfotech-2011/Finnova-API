@@ -57,7 +57,6 @@ public class FinnovaDbContext : DbContext
     public DbSet<DraweeBank> DraweeBanks => Set<DraweeBank>();
     public DbSet<DraweeBranch> DraweeBranches => Set<DraweeBranch>();
     public DbSet<RestrictionDetail> RestrictionDetails => Set<RestrictionDetail>();
-    public DbSet<ChallanRule> ChallanRules => Set<ChallanRule>();
     public DbSet<DraweeBankAuditEntry> DraweeBankAuditEntries => Set<DraweeBankAuditEntry>();
     public DbSet<ClassCode> ClassCodes => Set<ClassCode>();
     public DbSet<MakeCode> MakeCodes => Set<MakeCode>();
@@ -128,17 +127,9 @@ public class FinnovaDbContext : DbContext
     public DbSet<ReceiptCashDenomination> ReceiptCashDenominations => Set<ReceiptCashDenomination>();
     public DbSet<ReceiptChequeDetail> ReceiptChequeDetails => Set<ReceiptChequeDetail>();
     public DbSet<ReceiptBankTransferDetail> ReceiptBankTransferDetails => Set<ReceiptBankTransferDetail>();
+    public DbSet<ReceiptChallanDetail> ReceiptChallanDetails => Set<ReceiptChallanDetail>();
     public DbSet<ReceiptAuditEntry> ReceiptAuditEntries => Set<ReceiptAuditEntry>();
     public DbSet<FaBankAccount> FaBankAccounts => Set<FaBankAccount>();
-    public DbSet<ChallanRuleSet> ChallanRuleSets => Set<ChallanRuleSet>();
-    public DbSet<DraweeBankMappingRow> DraweeBankMappingRows => Set<DraweeBankMappingRow>();
-    public DbSet<ChallanRuleSetAuditEntry> ChallanRuleSetAuditEntries => Set<ChallanRuleSetAuditEntry>();
-    public DbSet<ChallanRuleSetIdempotency> ChallanRuleSetIdempotencies => Set<ChallanRuleSetIdempotency>();
-    public DbSet<Challan> Challans => Set<Challan>();
-    public DbSet<ChallanReceipt> ChallanReceipts => Set<ChallanReceipt>();
-    public DbSet<RoutingSnapshot> RoutingSnapshots => Set<RoutingSnapshot>();
-    public DbSet<ChallanAuditEntry> ChallanAuditEntries => Set<ChallanAuditEntry>();
-    public DbSet<ChallanGenerationIdempotency> ChallanGenerationIdempotencies => Set<ChallanGenerationIdempotency>();
     // ---- Collections reports (FINNOVA-73) ----
     public DbSet<OdSnapshot> OdSnapshots => Set<OdSnapshot>();
     public DbSet<OdSnapshotRow> OdSnapshotRows => Set<OdSnapshotRow>();

@@ -43,7 +43,6 @@ public class CreateDraweeBankCommandHandler : IRequestHandler<CreateDraweeBankCo
         bank.Restriction = DraweeBankAssembler.ToRestrictionEntity(bank.Id, request.Restriction); // R4.1/R4.4
 
         // R1.1/R1.7 — persist the whole aggregate in one unit of work (all-or-nothing).
-        // Challan rules are decoupled: they are NOT created here, only later via CreateChallanRuleCommand.
         await _repository.AddAsync(bank, ct);
 
         // R7.2 — exactly one Create audit entry; BeforeSnapshot null, AfterSnapshot = created state.

@@ -1,4 +1,4 @@
-﻿using Finnova.Models.Domain.Entities;
+using Finnova.Models.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -55,6 +55,7 @@ public sealed class ReceiptConfiguration : IEntityTypeConfiguration<Receipt>
         b.HasMany(x => x.Denominations).WithOne().HasForeignKey(x => x.ReceiptId).OnDelete(DeleteBehavior.Cascade);
         b.HasOne(x => x.Cheque).WithOne().HasForeignKey<ReceiptChequeDetail>(x => x.ReceiptId).OnDelete(DeleteBehavior.Cascade);
         b.HasOne(x => x.BankTransfer).WithOne().HasForeignKey<ReceiptBankTransferDetail>(x => x.ReceiptId).OnDelete(DeleteBehavior.Cascade);
+        b.HasOne(x => x.Challan).WithOne().HasForeignKey<ReceiptChallanDetail>(x => x.ReceiptId).OnDelete(DeleteBehavior.Cascade);
     }
 }
 
@@ -140,6 +141,22 @@ public sealed class ReceiptBankTransferDetailConfiguration : IEntityTypeConfigur
     }
 }
 
+public sealed class ReceiptChallanDetailConfiguration : IEntityTypeConfiguration<ReceiptChallanDetail>
+{
+    public void Configure(EntityTypeBuilder<ReceiptChallanDetail> b)
+    {
+        b.ToTable("receipt_challan_details");
+        b.HasKey(x => x.Id);
+        b.Property(x => x.ChallanNo).IsRequired().HasMaxLength(30);
+        b.Property(x => x.BankName).IsRequired().HasMaxLength(150);
+        b.Property(x => x.BankBranch).IsRequired().HasMaxLength(150);
+        b.Property(x => x.AccountNo).IsRequired().HasMaxLength(34);
+        b.Property(x => x.Amount).HasPrecision(18, 2);
+        b.Property(x => x.DepositorName).HasMaxLength(100);
+        b.Property(x => x.Remarks).HasMaxLength(250);
+        b.HasIndex(x => x.ReceiptId).IsUnique();
+    }
+}
 public sealed class ReceiptAuditEntryConfiguration : IEntityTypeConfiguration<ReceiptAuditEntry>
 {
     public void Configure(EntityTypeBuilder<ReceiptAuditEntry> b)

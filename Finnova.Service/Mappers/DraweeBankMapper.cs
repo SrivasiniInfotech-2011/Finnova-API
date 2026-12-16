@@ -11,12 +11,8 @@ public static class DraweeBankMapper
     public static RestrictionDetailResponse ToResponse(this RestrictionDetail r) =>
         new(r.Id, r.DraweeBankId, r.ClearingDays, r.StartDate, r.EndDate);
 
-    // Standalone rule mapper used by the challan-rule endpoints (read/create/update).
-    public static ChallanRuleResponse ToResponse(this ChallanRule c) =>
-        new(c.Id, c.DraweeBankId, c.RuleCode, c.FormatPattern, c.ValidationExpression, c.RoutingTarget,
-            c.IsActive, c.CreatedAt, c.UpdatedAt);
 
-    // Bank response carries owned children only — challan rules are decoupled and never mapped here.
+    // Bank response carries owned children only — no other data is mapped here.
     public static DraweeBankResponse ToResponse(this Finnova.Models.Domain.Entities.DraweeBank x) =>
         new(x.Id, x.BankCode, x.BankName, x.IsActive,
             x.Branches.Select(b => b.ToResponse()).ToList(),

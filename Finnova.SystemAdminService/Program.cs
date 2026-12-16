@@ -80,9 +80,6 @@ builder.Services.AddRateLimiter(o =>
     o.AddFixedWindowLimiter("service-token", l => { l.PermitLimit = 30; l.Window = TimeSpan.FromMinutes(1); l.QueueLimit = 0; });
 });
 
-builder.Services.AddScoped<Finnova.Service.ChallanProcessing.ChallanProcessingService>();
-builder.Services.AddScoped<Finnova.Service.ChallanProcessing.JveChallanSubmissionAdapter>();
-builder.Services.AddScoped<Finnova.Service.ChallanProcessing.Ports.IJveChallanSubmissionAdapter>(sp => sp.GetRequiredService<Finnova.Service.ChallanProcessing.JveChallanSubmissionAdapter>());
 // Debt collection (FINNOVA-29): options and the auto-assignment worker
 // (disable the worker with DebtCollection:AutoAssignment:Enabled=false).
 builder.Services.Configure<Finnova.Service.AgingBucket.AgingBucketOptions>(

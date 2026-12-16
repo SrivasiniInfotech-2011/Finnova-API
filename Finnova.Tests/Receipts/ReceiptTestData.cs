@@ -1,4 +1,4 @@
-﻿using Finnova.Models.Contracts.Receipts;
+using Finnova.Models.Contracts.Receipts;
 using Finnova.Models.Domain.Entities;
 using Finnova.Models.Domain.Enums;
 using Finnova.Models.Domain.Receipts;
@@ -113,6 +113,7 @@ internal static class ReceiptTestData
         DocAmount = 500m,
         Cheque = null,
         Lines = new[] { new ReceiptLineRequest(s.AccountNumber, null, "INSTALLMENT_INFLOW", GlCode, null, 500m) },
-        Denominations = new[] { new CashDenominationRequest(DenominationKind.Note, 500m, 1) }
+        Denominations = new[] { new CashDenominationRequest(DenominationKind.Note, 500m, 1) },
+        Challan = new ChallanDetailRequest("CH-0001", ReceiptClock.TodayIst(), s.FaBankId, 500m, "Ravi Kumar", null)
     };
 }

@@ -1,4 +1,4 @@
-﻿using Finnova.Models.Contracts.Receipts;
+using Finnova.Models.Contracts.Receipts;
 using Finnova.Models.Domain.Enums;
 using Finnova.Models.Domain.Receipts;
 using Finnova.Service.Receipts.Commands.CreateReceipt;
@@ -65,6 +65,25 @@ public sealed class CreateReceiptCommandValidatorTests
             Denominations = new[] { new CashDenominationRequest(DenominationKind.Note, 500m, 1) }
         }), "only to Cash"));
 
+    [Fact]
+    public void Cash_receipt_without_challan_is_rejected()
+        => Assert.True(Has(Validate(ReceiptTestData.CashRequest(Ids) with { Challan = null }), "Challan details are required"));
+    [Fact]
+    public void Cheque_receipt_with_challan_is_rejected()
+        => Assert.True(Has(Validate(ReceiptTestData.ChequeRequest(Ids) with { Challan = ReceiptTestData.CashRequest(Ids).Challan }),
+            "only to Cash"));
+    [Fact]
+    public void Challan_amount_must_equal_the_doc_amount()
+        => Assert.True(Has(Validate(ReceiptTestData.CashRequest(Ids) with
+        {
+            Challan = ReceiptTestData.CashRequest(Ids).Challan! with { Amount = 400m }
+        }), "Challan Amount must equal the Doc Amount"));
+    [Fact]
+    public void Challan_no_is_required()
+        => Assert.True(Has(Validate(ReceiptTestData.CashRequest(Ids) with
+        {
+            Challan = ReceiptTestData.CashRequest(Ids).Challan! with { ChallanNo = " " }
+        }), "Challan No is required"));
     [Fact]
     public void Cash_receipt_without_denominations_is_rejected()
         => Assert.True(Has(Validate(ReceiptTestData.CashRequest(Ids) with { Denominations = null }), "denomination"));

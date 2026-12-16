@@ -75,7 +75,7 @@ public class RecordChequeReturnCommandHandler(ICollectionsReportRepository repos
             RecordedAtUtc = clock.UtcNow
         };
         repository.AddChequeReturn(ev);
-        receipt.IsBounced = true;                 // read by Challan Processing and the DC Diary
+        receipt.IsBounced = true;                 // read by the DC Diary
         receipt.UpdatedAtUtc = clock.UtcNow;
         await repository.SaveChangesAsync(ct);
 

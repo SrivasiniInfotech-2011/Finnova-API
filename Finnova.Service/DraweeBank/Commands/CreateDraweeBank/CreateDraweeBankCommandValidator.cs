@@ -17,7 +17,7 @@ public class CreateDraweeBankCommandValidator : AbstractValidator<CreateDraweeBa
             .NotEmpty().WithMessage("Bank Name is required.")
             .MaximumLength(150).WithMessage("Bank Name must not exceed 150 characters.");
 
-        // Each branch / restriction validated per its own rules (R3, R4). No challan rules are
+        // Each branch / restriction validated per its own rules (R3, R4).
         // accepted inline — they are managed through their own route.
         RuleForEach(x => x.Branches).SetValidator(new DraweeBranchRequestValidator());
         When(x => x.Restriction != null, () =>

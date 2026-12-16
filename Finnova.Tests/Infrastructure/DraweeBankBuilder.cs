@@ -36,10 +36,4 @@ public sealed class DraweeBankBuilder
 
     public UpdateDraweeBankRequest BuildUpdate()
         => new(_name, _branches, _restriction);
-
-    // Standalone challan-rule request for the dedicated rule route (rules are NOT part of the bank
-    // aggregate; they are created via CreateChallanRuleCommand, not with the bank).
-    public static CreateChallanRuleRequest BuildRule(string ruleCode = "R1", string format = "AA[0-9]{6}",
-        string expr = "len(v)==8", string routing = "CLEARING-A", bool? active = null)
-        => new(ruleCode, format, expr, routing, active);
 }

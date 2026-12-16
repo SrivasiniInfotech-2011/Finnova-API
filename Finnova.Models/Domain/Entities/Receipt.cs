@@ -1,4 +1,4 @@
-﻿using Finnova.Models.Domain.Enums;
+using Finnova.Models.Domain.Enums;
 
 namespace Finnova.Models.Domain.Entities;
 
@@ -19,8 +19,6 @@ public class Receipt
     public PostingStatus PostingStatus { get; set; } = PostingStatus.NotSubmitted;
     public bool IsCancelled { get; set; }
     public bool IsBounced { get; set; }
-    public bool IsChallaned { get; set; }
-    public Guid? ChallanId { get; set; }
     public Guid? AuthorizationRuleId { get; set; }
     public string? AuthorizationRuleVersion { get; set; }
     public bool AuthorizationRequired { get; set; } = true;
@@ -78,6 +76,7 @@ public class Receipt
     public List<ReceiptCashDenomination> Denominations { get; set; } = new();
     public ReceiptChequeDetail? Cheque { get; set; }
     public ReceiptBankTransferDetail? BankTransfer { get; set; }
+    public ReceiptChallanDetail? Challan { get; set; }
 }
 
 /// <summary>One Account Details line. CreditGl* is resolved at save time (R8).</summary>
@@ -142,6 +141,21 @@ public class ReceiptChequeDetail
     public string? AckNo { get; set; }
 }
 
+/// <summary>Cash deposit challan with the deposit bank copied from the F&amp;A bank account.</summary>
+public class ReceiptChallanDetail
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid ReceiptId { get; set; }
+    public string ChallanNo { get; set; } = string.Empty;
+    public DateOnly ChallanDate { get; set; }
+    public Guid FaBankAccountId { get; set; }
+    public string BankName { get; set; } = string.Empty;
+    public string BankBranch { get; set; } = string.Empty;
+    public string AccountNo { get; set; } = string.Empty;
+    public decimal Amount { get; set; }
+    public string? DepositorName { get; set; }
+    public string? Remarks { get; set; }
+}
 /// <summary>Bank Transfer details copied from the F&amp;A bank account (R6).</summary>
 public class ReceiptBankTransferDetail
 {

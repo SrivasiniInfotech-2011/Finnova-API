@@ -18,8 +18,8 @@ public class RoleCenterProgramConfiguration : IEntityTypeConfiguration<RoleCente
         builder.HasData(
             Map(1, 9), Map(1, 10), Map(1, 2), Map(1, 3), Map(1, 4),
             Map(1, 5), Map(1, 6), Map(1, 7), Map(1, 11), Map(1, 12),
-            Map(1, 13), Map(1, 14), Map(1, 15), Map(1, 16), Map(1, 1),
-            Map(2, 17), Map(2, 18),
+            Map(1, 13), Map(1, 14), Map(1, 15), Map(1, 1),
+            Map(2, 17),
             Map(3, 19), Map(3, 20), Map(3, 21), Map(3, 22),
             Map(3, 23), Map(3, 24), Map(3, 25));
     }

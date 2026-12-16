@@ -1,4 +1,4 @@
-﻿using Finnova.Models.Domain.Entities;
+using Finnova.Models.Domain.Entities;
 using Finnova.Models.Domain.Enums;
 using Finnova.Repository.Context;
 using Finnova.Repository.Interfaces;
@@ -48,7 +48,7 @@ public sealed class ReceiptRepository(FinnovaDbContext db) : IReceiptRepository
 
     private IQueryable<Receipt> Detail() => db.Receipts.AsNoTracking().AsSplitQuery()
         .Include(x => x.Lines).Include(x => x.AddLess).Include(x => x.Denominations)
-        .Include(x => x.Cheque).Include(x => x.BankTransfer);
+        .Include(x => x.Cheque).Include(x => x.BankTransfer).Include(x => x.Challan);
 }
 
 public sealed class ReceiptAuditRepository(FinnovaDbContext db) : IReceiptAuditRepository

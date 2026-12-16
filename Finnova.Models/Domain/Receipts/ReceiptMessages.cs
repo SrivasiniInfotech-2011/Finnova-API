@@ -1,4 +1,4 @@
-﻿namespace Finnova.Models.Domain.Receipts;
+namespace Finnova.Models.Domain.Receipts;
 
 public static class ReceiptMessages
 {
@@ -6,6 +6,9 @@ public static class ReceiptMessages
     public const string DenominationMismatch = "Document Amount must match the sum of Cash Denominations";
     public const string DocAmountMismatch = "Doc Amount must equal the sum of the lines adjusted by the Add/Less rows.";
     public const string BankDetailsNotApplicableToCash = "Bank details are not applicable to Cash.";
+    public const string ChallanRequiredForCash = "Challan details are required for the Cash mode.";
+    public const string ChallanOnlyForCash = "Challan details are applicable only to Cash.";
+    public const string ChallanAmountMismatch = "Challan Amount must equal the Doc Amount.";
     public const string DenominationsOnlyForCash = "Denominations are applicable only to Cash.";
 }
 

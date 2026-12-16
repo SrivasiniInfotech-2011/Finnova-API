@@ -6,16 +6,13 @@ using Finnova.Models.Contracts.Common;
 using Finnova.Models.Contracts.DraweeBanks;
 using Finnova.Service.DraweeBank.Commands.CreateDraweeBank;
 using Finnova.Service.DraweeBank.Commands.UpdateDraweeBank;
-using Finnova.Service.DraweeBank.Commands.CreateChallanRule;
-using Finnova.Service.DraweeBank.Commands.UpdateChallanRule;
 using Finnova.Service.DraweeBank.Queries.GetDraweeBanksPaged;
 using Finnova.Service.DraweeBank.Queries.GetDraweeBankAuditTrail;
-using Finnova.Service.DraweeBank.Queries.GetChallanRulesByBankId;
 
 namespace Finnova.SystemAdminService.Controllers;
 
 /// <summary>
-/// Drawee Bank &amp; Challan Rules Master endpoints (FINNOVA-16). Every action is SystemAdmin-only
+/// Drawee Bank Master endpoints (FINNOVA-16). Every action is SystemAdmin-only
 /// (R9.1-R9.3, read included). All work flows through MediatR so the existing ValidationBehavior
 /// pipeline runs before each handler.
 /// </summary>
@@ -56,40 +53,6 @@ public class DraweeBankController : ControllerBase
     public async Task<ActionResult<DraweeBankResponse>> Update(Guid id, [FromBody] UpdateDraweeBankRequest r)
         => Ok(await _mediator.Send(new UpdateDraweeBankCommand(
             id, r.BankName, r.Branches, r.Restriction, GetActingAdmin())));
-
-    /// <summary>Read a bank's challan rules (R6). Decoupled from the bank response. SystemAdmin only.
-    /// Always 200 with a possibly-empty list.</summary>
-    [HttpGet("{id:guid}/challan-rules")]
-    [Authorize(Policy = "SystemAdmin")]
-    [ProducesResponseType(typeof(List<ChallanRuleResponse>), StatusCodes.Status200OK)]
-    public async Task<ActionResult<List<ChallanRuleResponse>>> GetChallanRules(Guid id)
-        => Ok(await _mediator.Send(new GetChallanRulesByBankIdQuery(id)));
-
-    /// <summary>Create a challan rule under a bank (R6.1-R6.4, R6.7). SystemAdmin only.</summary>
-    [HttpPost("{id:guid}/challan-rules")]
-    [Authorize(Policy = "SystemAdmin")]
-    [ProducesResponseType(typeof(ChallanRuleResponse), StatusCodes.Status201Created)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
-    [ProducesResponseType(StatusCodes.Status409Conflict)]
-    public async Task<ActionResult<ChallanRuleResponse>> CreateChallanRule(
-        Guid id, [FromBody] CreateChallanRuleRequest r)
-    {
-        var result = await _mediator.Send(new CreateChallanRuleCommand(
-            id, r.RuleCode, r.FormatPattern, r.ValidationExpression, r.RoutingTarget, r.IsActive, GetActingAdmin()));
-        return CreatedAtAction(nameof(GetPaged), new { search = result.RuleCode }, result);
-    }
-
-    /// <summary>Update a challan rule (R6.5, R6.6). 404 when the rule id is missing.</summary>
-    [HttpPut("{id:guid}/challan-rules/{ruleId:guid}")]
-    [Authorize(Policy = "SystemAdmin")]
-    [ProducesResponseType(typeof(ChallanRuleResponse), StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<ChallanRuleResponse>> UpdateChallanRule(
-        Guid id, Guid ruleId, [FromBody] UpdateChallanRuleRequest r)
-        => Ok(await _mediator.Send(new UpdateChallanRuleCommand(
-            id, ruleId, r.FormatPattern, r.ValidationExpression, r.RoutingTarget, r.IsActive, GetActingAdmin())));
 
     /// <summary>Audit trail for a bank, newest first (R7.4). Missing id yields [] (R7.5).</summary>
     [HttpGet("{id:guid}/audit")]

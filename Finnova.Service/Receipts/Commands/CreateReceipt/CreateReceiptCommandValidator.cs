@@ -1,4 +1,4 @@
-﻿using System.Text.RegularExpressions;
+using System.Text.RegularExpressions;
 using Finnova.Models.Domain.Enums;
 using Finnova.Models.Domain.Receipts;
 using FluentValidation;
@@ -107,6 +107,22 @@ public sealed class CreateReceiptCommandValidator : AbstractValidator<CreateRece
                 .Must(d => d is null || d.Select(i => (i.Kind, i.FaceValue)).Distinct().Count() == d.Count)
                 .WithMessage("Denomination: a face value appears more than once.");
 
+            // ---- cash deposit challan ----
+            RuleFor(x => x.Request.Challan).NotNull().WithMessage(ReceiptMessages.ChallanRequiredForCash)
+                .When(x => x.Request.Mode == ReceiptMode.Cash);
+            RuleFor(x => x.Request.Challan).Null().WithMessage(ReceiptMessages.ChallanOnlyForCash)
+                .When(x => x.Request.Mode != ReceiptMode.Cash);
+            When(x => x.Request.Challan is not null, () =>
+            {
+                RuleFor(x => x.Request.Challan!.ChallanNo).NotEmpty().WithMessage("Challan No is required.")
+                    .MaximumLength(30).WithMessage("Challan No must be at most 30 characters.");
+                RuleFor(x => x.Request.Challan!.ChallanDate).NotEqual(default(DateOnly)).WithMessage("Challan Date is required.");
+                RuleFor(x => x.Request.Challan!.FaBankAccountId).NotEqual(Guid.Empty).WithMessage("Challan Deposit Bank is required.");
+                RuleFor(x => x.Request.Challan!.Amount).GreaterThan(0m).WithMessage("Challan Amount must be greater than zero.");
+                RuleFor(x => x.Request).Must(r => r.Challan!.Amount == r.DocAmount).WithMessage(ReceiptMessages.ChallanAmountMismatch);
+                RuleFor(x => x.Request.Challan!.DepositorName).MaximumLength(100).WithMessage("Depositor Name must be at most 100 characters.");
+                RuleFor(x => x.Request.Challan!.Remarks).MaximumLength(250).WithMessage("Remarks must be at most 250 characters.");
+            });
             // ---- mode exclusivity ----
             RuleFor(x => x.Request).Must(r => r.Cheque is null && r.BankTransfer is null)
                 .When(x => x.Request.Mode == ReceiptMode.Cash)

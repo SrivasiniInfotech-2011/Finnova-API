@@ -3,8 +3,7 @@ using Finnova.Models.Domain.Enums;
 namespace Finnova.Models.Domain.Entities;
 
 /// <summary>
-/// Immutable audit record capturing one create/update/delete on a drawee bank (or a challan rule
-/// under it) (R7). Written within the same unit of work as the change. Never updated or deleted
+/// Immutable audit record capturing one create/update/delete on a drawee bank (R7). Written within the same unit of work as the change. Never updated or deleted
 /// (R7.6). No FK to DraweeBank so entries survive independently and a missing-id read returns []
 /// without error (R7.5).
 /// </summary>

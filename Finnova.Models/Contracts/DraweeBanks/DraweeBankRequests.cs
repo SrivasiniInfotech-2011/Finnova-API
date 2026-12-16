@@ -20,7 +20,6 @@ public record RestrictionDetailRequest(
 // ---- Create ----
 
 // POST /draweebank — IsActive nullable so the service defaults it to true (R1.2).
-// Challan rules are NOT created inline with the bank; they are managed only via their own route.
 public record CreateDraweeBankRequest(
     string BankCode,
     string BankName,
@@ -36,19 +35,3 @@ public record UpdateDraweeBankRequest(
     string BankName,
     IReadOnlyList<DraweeBranchRequest> Branches,
     RestrictionDetailRequest? Restriction);
-
-// ---- Challan rule sub-routes ----
-
-public record CreateChallanRuleRequest(
-    string RuleCode,
-    string FormatPattern,
-    string ValidationExpression,
-    string RoutingTarget,
-    bool? IsActive);
-
-// RuleCode immutable on update (mirrors BankCode); only mutable fields accepted (R6.5).
-public record UpdateChallanRuleRequest(
-    string FormatPattern,
-    string ValidationExpression,
-    string RoutingTarget,
-    bool IsActive);

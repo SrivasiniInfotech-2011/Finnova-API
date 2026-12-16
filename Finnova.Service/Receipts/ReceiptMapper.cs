@@ -1,4 +1,4 @@
-﻿using Finnova.Models.Contracts.Receipts;
+using Finnova.Models.Contracts.Receipts;
 using Finnova.Models.Domain.Entities;
 using Finnova.Models.Domain.Enums;
 
@@ -34,7 +34,10 @@ public static class ReceiptMapper
         r.BankTransfer is null ? null : new BankTransferDetailResponse(
             r.BankTransfer.FaBankAccountId, r.BankTransfer.BankName, r.BankTransfer.AccountNo,
             r.BankTransfer.MicrCode, r.BankTransfer.BankBranch, r.BankTransfer.GlCode, r.BankTransfer.SlCode),
-        customer, r.AuthorizedBy, r.AuthorizedAtUtc, r.CreatedBy, r.CreatedAtUtc);
+        customer, r.AuthorizedBy, r.AuthorizedAtUtc, r.CreatedBy, r.CreatedAtUtc,
+        r.Challan is null ? null : new ChallanDetailResponse(
+            r.Challan.ChallanNo, r.Challan.ChallanDate, r.Challan.FaBankAccountId, r.Challan.BankName,
+            r.Challan.BankBranch, r.Challan.AccountNo, r.Challan.Amount, r.Challan.DepositorName, r.Challan.Remarks));
 
     public static ReceiptListItemResponse ToListItem(Receipt r) => new(
         r.Id, r.DocNo, r.ReceiptType, r.Mode, r.Status, StatusText(r.Status), r.DocDate, r.ValueDate,

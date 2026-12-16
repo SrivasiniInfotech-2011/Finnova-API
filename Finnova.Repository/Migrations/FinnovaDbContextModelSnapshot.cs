@@ -1641,416 +1641,6 @@ namespace Finnova.Repository.Migrations
                     b.ToTable("demand_billing_stage_runs", (string)null);
                 });
 
-            modelBuilder.Entity("Finnova.Models.Domain.Entities.Challan", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<Guid>("BranchId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<DateOnly>("ChallanDate")
-                        .HasColumnType("date");
-
-                    b.Property<string>("ChallanNumber")
-                        .IsRequired()
-                        .HasMaxLength(80)
-                        .HasColumnType("nvarchar(80)");
-
-                    b.Property<DateTime>("CreatedAtUtc")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("CreatedByUserId")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)");
-
-                    b.Property<Guid>("DepositBankId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<string>("DepositBankNameSnapshot")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)");
-
-                    b.Property<Guid?>("JournalId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<Guid?>("JveRequestId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<DateTime?>("JveSubmissionClaimExpiresAtUtc")
-                        .HasColumnType("datetime2");
-
-                    b.Property<Guid?>("JveSubmissionClaimId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<Guid>("LineOfBusinessId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<string>("PostingFailureCode")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("PostingFailureMessage")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<int>("PostingStatus")
-                        .HasColumnType("int");
-
-                    b.Property<byte[]>("RowVersion")
-                        .IsConcurrencyToken()
-                        .IsRequired()
-                        .ValueGeneratedOnAddOrUpdate()
-                        .HasColumnType("rowversion");
-
-                    b.Property<int>("SelectedReceiptCount")
-                        .HasColumnType("int");
-
-                    b.Property<int>("Status")
-                        .HasColumnType("int");
-
-                    b.Property<decimal>("TotalAmountInr")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<DateTime>("UpdatedAtUtc")
-                        .HasColumnType("datetime2");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("ChallanNumber")
-                        .IsUnique();
-
-                    b.ToTable("challans", (string)null);
-                });
-
-            modelBuilder.Entity("Finnova.Models.Domain.Entities.ChallanAuditEntry", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<string>("ActorId")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)");
-
-                    b.Property<Guid?>("ChallanId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<string>("CorrelationId")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
-
-                    b.Property<string>("EventType")
-                        .IsRequired()
-                        .HasMaxLength(80)
-                        .HasColumnType("nvarchar(80)");
-
-                    b.Property<DateTime>("OccurredAtUtc")
-                        .HasColumnType("datetime2");
-
-                    b.Property<Guid?>("ReceiptId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<string>("SafeDetailsJson")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("ChallanId", "OccurredAtUtc", "Id");
-
-                    b.ToTable("challan_audit_entries", (string)null);
-                });
-
-            modelBuilder.Entity("Finnova.Models.Domain.Entities.ChallanGenerationIdempotency", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<Guid>("ChallanId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<DateTime>("CreatedAtUtc")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("Fingerprint")
-                        .IsRequired()
-                        .HasMaxLength(128)
-                        .HasColumnType("nvarchar(128)");
-
-                    b.Property<string>("Key")
-                        .IsRequired()
-                        .HasMaxLength(120)
-                        .HasColumnType("nvarchar(120)");
-
-                    b.Property<string>("Operation")
-                        .IsRequired()
-                        .HasMaxLength(40)
-                        .HasColumnType("nvarchar(40)");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("Operation", "Key")
-                        .IsUnique();
-
-                    b.ToTable("challan_generation_idempotencies", (string)null);
-                });
-
-            modelBuilder.Entity("Finnova.Models.Domain.Entities.ChallanReceipt", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<decimal>("AmountInr")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<Guid>("ChallanId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<string>("DraweeBankSnapshot")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("EntityCustomerCodeSnapshot")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
-
-                    b.Property<string>("EntityCustomerNameSnapshot")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)");
-
-                    b.Property<DateOnly>("InstrumentDate")
-                        .HasColumnType("date");
-
-                    b.Property<string>("LocationSnapshot")
-                        .IsRequired()
-                        .HasMaxLength(150)
-                        .HasColumnType("nvarchar(150)");
-
-                    b.Property<Guid>("ReceiptId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<string>("ReceiptNumberSnapshot")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("ChallanId");
-
-                    b.HasIndex("ReceiptId")
-                        .IsUnique();
-
-                    b.ToTable("challan_receipts", (string)null);
-                });
-
-            modelBuilder.Entity("Finnova.Models.Domain.Entities.ChallanRule", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<Guid>("DraweeBankId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<string>("FormatPattern")
-                        .IsRequired()
-                        .HasMaxLength(500)
-                        .HasColumnType("nvarchar(500)");
-
-                    b.Property<bool>("IsActive")
-                        .HasColumnType("bit");
-
-                    b.Property<string>("RoutingTarget")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)");
-
-                    b.Property<string>("RuleCode")
-                        .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
-
-                    b.Property<DateTime>("UpdatedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("ValidationExpression")
-                        .IsRequired()
-                        .HasMaxLength(500)
-                        .HasColumnType("nvarchar(500)");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("DraweeBankId", "RuleCode")
-                        .IsUnique();
-
-                    b.ToTable("challan_rules", (string)null);
-                });
-
-            modelBuilder.Entity("Finnova.Models.Domain.Entities.ChallanRuleSet", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<string>("AccountNumberSnapshot")
-                        .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
-
-                    b.Property<Guid>("BranchId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<DateTime>("CreatedAtUtc")
-                        .HasColumnType("datetime2");
-
-                    b.Property<Guid>("DepositBankAccountId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<string>("DepositBankBranchSnapshot")
-                        .HasMaxLength(150)
-                        .HasColumnType("nvarchar(150)");
-
-                    b.Property<string>("DepositBankCode")
-                        .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
-
-                    b.Property<string>("DepositBankNameSnapshot")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)");
-
-                    b.Property<DateOnly>("EffectiveFrom")
-                        .HasColumnType("date");
-
-                    b.Property<DateOnly?>("EffectiveTo")
-                        .HasColumnType("date");
-
-                    b.Property<string>("GlCodeSnapshot")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<int>("Lifecycle")
-                        .HasColumnType("int");
-
-                    b.Property<Guid>("LineOfBusinessId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<string>("MicrCodeSnapshot")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<byte[]>("RowVersion")
-                        .IsConcurrencyToken()
-                        .IsRequired()
-                        .ValueGeneratedOnAddOrUpdate()
-                        .HasColumnType("rowversion");
-
-                    b.Property<long>("RunningRuleVersion")
-                        .HasColumnType("bigint");
-
-                    b.Property<string>("SlCodeSnapshot")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<DateTime>("UpdatedAtUtc")
-                        .HasColumnType("datetime2");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("LineOfBusinessId", "BranchId", "DepositBankCode")
-                        .IsUnique()
-                        .HasFilter("[Lifecycle] = 1");
-
-                    b.ToTable("challan_rule_sets", (string)null);
-                });
-
-            modelBuilder.Entity("Finnova.Models.Domain.Entities.ChallanRuleSetAuditEntry", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<string>("AfterSnapshot")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("BeforeSnapshot")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<Guid>("ChallanRuleSetId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<DateTime>("ChangedAtUtc")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("ChangedBy")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)");
-
-                    b.Property<Guid?>("MappingRowId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<string>("Operation")
-                        .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
-
-                    b.Property<long>("RuleVersion")
-                        .HasColumnType("bigint");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("ChallanRuleSetId", "ChangedAtUtc", "Id");
-
-                    b.ToTable("challan_rule_set_audit_entries", (string)null);
-                });
-
-            modelBuilder.Entity("Finnova.Models.Domain.Entities.ChallanRuleSetIdempotency", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<DateTime>("CreatedAtUtc")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("Key")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
-
-                    b.Property<string>("Operation")
-                        .IsRequired()
-                        .HasMaxLength(80)
-                        .HasColumnType("nvarchar(80)");
-
-                    b.Property<string>("RequestFingerprint")
-                        .IsRequired()
-                        .HasMaxLength(128)
-                        .HasColumnType("nvarchar(128)");
-
-                    b.Property<string>("ResultJson")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("Operation", "Key")
-                        .IsUnique();
-
-                    b.ToTable("challan_rule_set_idempotencies", (string)null);
-                });
-
             modelBuilder.Entity("Finnova.Models.Domain.Entities.ChequeReturnEvent", b =>
                 {
                     b.Property<Guid>("Id")
@@ -4527,39 +4117,6 @@ namespace Finnova.Repository.Migrations
                     b.HasIndex("DraweeBankId", "ChangedAtUtc");
 
                     b.ToTable("drawee_bank_audit_entries", (string)null);
-                });
-
-            modelBuilder.Entity("Finnova.Models.Domain.Entities.DraweeBankMappingRow", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<Guid>("ChallanRuleSetId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<DateTime>("CreatedAtUtc")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("DraweeBankKey")
-                        .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
-
-                    b.Property<bool>("IsActive")
-                        .HasColumnType("bit");
-
-                    b.Property<bool>("IsOthers")
-                        .HasColumnType("bit");
-
-                    b.Property<DateTime>("UpdatedAtUtc")
-                        .HasColumnType("datetime2");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("ChallanRuleSetId", "DraweeBankKey", "IsActive");
-
-                    b.ToTable("challan_rule_set_drawee_bank_rows", (string)null);
                 });
 
             modelBuilder.Entity("Finnova.Models.Domain.Entities.DraweeBranch", b =>
@@ -7150,9 +6707,6 @@ namespace Finnova.Repository.Migrations
                     b.Property<Guid?>("CanonicalJournalId")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<Guid?>("ChallanId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<Guid>("ClientRequestId")
                         .HasColumnType("uniqueidentifier");
 
@@ -7209,9 +6763,6 @@ namespace Finnova.Repository.Migrations
                         .HasColumnType("bit");
 
                     b.Property<bool>("IsCancelled")
-                        .HasColumnType("bit");
-
-                    b.Property<bool>("IsChallaned")
                         .HasColumnType("bit");
 
                     b.Property<Guid>("LineOfBusinessId")
@@ -7830,6 +7381,61 @@ namespace Finnova.Repository.Migrations
                     b.ToTable("receipt_cash_denominations", (string)null);
                 });
 
+            modelBuilder.Entity("Finnova.Models.Domain.Entities.ReceiptChallanDetail", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("AccountNo")
+                        .IsRequired()
+                        .HasMaxLength(34)
+                        .HasColumnType("nvarchar(34)");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("BankBranch")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("BankName")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<DateOnly>("ChallanDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("ChallanNo")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("DepositorName")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<Guid>("FaBankAccountId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ReceiptId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Remarks")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ReceiptId")
+                        .IsUnique();
+
+                    b.ToTable("receipt_challan_details", (string)null);
+                });
+
             modelBuilder.Entity("Finnova.Models.Domain.Entities.ReceiptChequeDetail", b =>
                 {
                     b.Property<Guid>("Id")
@@ -8281,22 +7887,12 @@ namespace Finnova.Repository.Migrations
                         new
                         {
                             RoleCenterId = new Guid("00000000-0000-0000-0003-000000000001"),
-                            ProgramId = new Guid("00000000-0000-0000-0001-000000000016")
-                        },
-                        new
-                        {
-                            RoleCenterId = new Guid("00000000-0000-0000-0003-000000000001"),
                             ProgramId = new Guid("00000000-0000-0000-0001-000000000001")
                         },
                         new
                         {
                             RoleCenterId = new Guid("00000000-0000-0000-0003-000000000002"),
                             ProgramId = new Guid("00000000-0000-0000-0001-000000000017")
-                        },
-                        new
-                        {
-                            RoleCenterId = new Guid("00000000-0000-0000-0003-000000000002"),
-                            ProgramId = new Guid("00000000-0000-0000-0001-000000000018")
                         },
                         new
                         {
@@ -8333,83 +7929,6 @@ namespace Finnova.Repository.Migrations
                             RoleCenterId = new Guid("00000000-0000-0000-0003-000000000003"),
                             ProgramId = new Guid("00000000-0000-0000-0001-000000000025")
                         });
-                });
-
-            modelBuilder.Entity("Finnova.Models.Domain.Entities.RoutingSnapshot", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<string>("AccountNumberSnapshot")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
-
-                    b.Property<Guid>("ChallanReceiptId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<string>("CorrelationId")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
-
-                    b.Property<Guid>("DepositBankAccountId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<string>("DepositBankBranch")
-                        .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)");
-
-                    b.Property<string>("DepositBankCode")
-                        .IsRequired()
-                        .HasMaxLength(80)
-                        .HasColumnType("nvarchar(80)");
-
-                    b.Property<string>("DepositBankName")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)");
-
-                    b.Property<string>("DraweeBankClearingGlReference")
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
-
-                    b.Property<string>("GlCode")
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
-
-                    b.Property<string>("MatchedDraweeBankKey")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
-
-                    b.Property<string>("MicrCode")
-                        .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
-
-                    b.Property<DateTime>("ResolvedAtUtc")
-                        .HasColumnType("datetime2");
-
-                    b.Property<Guid>("RuleSetId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<long>("RuleVersion")
-                        .HasColumnType("bigint");
-
-                    b.Property<string>("SlCode")
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
-
-                    b.Property<bool>("UsedOthers")
-                        .HasColumnType("bit");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("ChallanReceiptId")
-                        .IsUnique();
-
-                    b.ToTable("challan_routing_snapshots", (string)null);
                 });
 
             modelBuilder.Entity("Finnova.Models.Domain.Entities.RuleMutationIdempotency", b =>
@@ -8639,32 +8158,12 @@ namespace Finnova.Repository.Migrations
                         },
                         new
                         {
-                            Id = new Guid("00000000-0000-0000-0001-000000000016"),
-                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
-                            DisplayName = "Challan Rule Creation",
-                            IsActive = true,
-                            Module = "SystemAdmin",
-                            ProgramName = "ChallanRuleCreation",
-                            UpdatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
-                        },
-                        new
-                        {
                             Id = new Guid("00000000-0000-0000-0001-000000000017"),
                             CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             DisplayName = "Application Processing",
                             IsActive = true,
                             Module = "Origination",
                             ProgramName = "ApplicationProcessing",
-                            UpdatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
-                        },
-                        new
-                        {
-                            Id = new Guid("00000000-0000-0000-0001-000000000018"),
-                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
-                            DisplayName = "Challan Generation",
-                            IsActive = true,
-                            Module = "Origination",
-                            ProgramName = "ChallanGeneration",
                             UpdatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
                         },
                         new
@@ -9640,15 +9139,6 @@ namespace Finnova.Repository.Migrations
                     b.Navigation("DemandRun");
                 });
 
-            modelBuilder.Entity("Finnova.Models.Domain.Entities.ChallanReceipt", b =>
-                {
-                    b.HasOne("Finnova.Models.Domain.Entities.Challan", null)
-                        .WithMany("Receipts")
-                        .HasForeignKey("ChallanId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-                });
-
             modelBuilder.Entity("Finnova.Models.Domain.Entities.ChequeReturnEvent", b =>
                 {
                     b.HasOne("Finnova.Models.Domain.Entities.Receipt", null)
@@ -9777,15 +9267,6 @@ namespace Finnova.Repository.Migrations
                         .IsRequired();
 
                     b.Navigation("Document");
-                });
-
-            modelBuilder.Entity("Finnova.Models.Domain.Entities.DraweeBankMappingRow", b =>
-                {
-                    b.HasOne("Finnova.Models.Domain.Entities.ChallanRuleSet", null)
-                        .WithMany("DraweeBankRows")
-                        .HasForeignKey("ChallanRuleSetId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
                 });
 
             modelBuilder.Entity("Finnova.Models.Domain.Entities.DraweeBranch", b =>
@@ -9928,6 +9409,15 @@ namespace Finnova.Repository.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Finnova.Models.Domain.Entities.ReceiptChallanDetail", b =>
+                {
+                    b.HasOne("Finnova.Models.Domain.Entities.Receipt", null)
+                        .WithOne("Challan")
+                        .HasForeignKey("Finnova.Models.Domain.Entities.ReceiptChallanDetail", "ReceiptId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Finnova.Models.Domain.Entities.ReceiptChequeDetail", b =>
                 {
                     b.HasOne("Finnova.Models.Domain.Entities.Receipt", null)
@@ -9996,15 +9486,6 @@ namespace Finnova.Repository.Migrations
                     b.Navigation("Program");
 
                     b.Navigation("RoleCenter");
-                });
-
-            modelBuilder.Entity("Finnova.Models.Domain.Entities.RoutingSnapshot", b =>
-                {
-                    b.HasOne("Finnova.Models.Domain.Entities.ChallanReceipt", null)
-                        .WithOne("RoutingSnapshot")
-                        .HasForeignKey("Finnova.Models.Domain.Entities.RoutingSnapshot", "ChallanReceiptId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
                 });
 
             modelBuilder.Entity("Finnova.Models.Domain.Entities.Transaction", b =>
@@ -10167,22 +9648,6 @@ namespace Finnova.Repository.Migrations
                     b.Navigation("Results");
                 });
 
-            modelBuilder.Entity("Finnova.Models.Domain.Entities.Challan", b =>
-                {
-                    b.Navigation("Receipts");
-                });
-
-            modelBuilder.Entity("Finnova.Models.Domain.Entities.ChallanReceipt", b =>
-                {
-                    b.Navigation("RoutingSnapshot")
-                        .IsRequired();
-                });
-
-            modelBuilder.Entity("Finnova.Models.Domain.Entities.ChallanRuleSet", b =>
-                {
-                    b.Navigation("DraweeBankRows");
-                });
-
             modelBuilder.Entity("Finnova.Models.Domain.Entities.Customer", b =>
                 {
                     b.Navigation("Addresses");
@@ -10266,6 +9731,8 @@ namespace Finnova.Repository.Migrations
                     b.Navigation("AddLess");
 
                     b.Navigation("BankTransfer");
+
+                    b.Navigation("Challan");
 
                     b.Navigation("Cheque");
 

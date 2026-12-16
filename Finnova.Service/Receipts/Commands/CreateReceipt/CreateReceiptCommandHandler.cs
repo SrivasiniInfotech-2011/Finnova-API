@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using Finnova.Models.Contracts.Receipts;
 using Finnova.Models.Domain.Entities;
 using Finnova.Models.Domain.Enums;
@@ -86,6 +86,7 @@ public sealed class CreateReceiptCommandHandler(
         // 6. Mode-specific details (R5, R6)
         ReceiptChequeDetail? cheque = null;
         ReceiptBankTransferDetail? transfer = null;
+        ReceiptChallanDetail? challan = null;
         if (r.Mode == ReceiptMode.Cheque)
         {
             var c = r.Cheque!;
@@ -123,6 +124,24 @@ public sealed class CreateReceiptCommandHandler(
             };
         }
 
+        else if (r.Mode == ReceiptMode.Cash)
+        {
+            var ch = r.Challan!;
+            var fa = await refs.GetActiveFaBankAccountAsync(ch.FaBankAccountId, ct)
+                ?? throw new ReceiptValidationException("Challan Deposit Bank does not exist or is inactive.");
+            challan = new ReceiptChallanDetail
+            {
+                ChallanNo = ch.ChallanNo.Trim(),
+                ChallanDate = ch.ChallanDate,
+                FaBankAccountId = fa.Id,
+                BankName = fa.BankName,
+                BankBranch = fa.BankBranch,
+                AccountNo = fa.AccountNumber,
+                Amount = ch.Amount,
+                DepositorName = Blank(ch.DepositorName),
+                Remarks = Blank(ch.Remarks)
+            };
+        }
         // 7. Line components (R8.3)
         var components = (await refs.GetActiveComponentsAsync(ct)).Select(x => x.Code).ToHashSet(StringComparer.OrdinalIgnoreCase);
         foreach (var l in r.Lines)
@@ -262,7 +281,8 @@ public sealed class CreateReceiptCommandHandler(
             AddLess = addLessEntities,
             Denominations = denominations,
             Cheque = cheque,
-            BankTransfer = transfer
+            BankTransfer = transfer,
+            Challan = challan
         };
 
         var audit = new ReceiptAuditEntry

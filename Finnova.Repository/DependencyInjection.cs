@@ -75,13 +75,6 @@ public static class DependencyInjection
         services.AddScoped<IReceiptRepository, ReceiptRepository>();
         services.AddScoped<IReceiptAuditRepository, ReceiptAuditRepository>();
         services.AddScoped<IReceiptReferenceRepository, ReceiptReferenceRepository>();
-        services.AddScoped<IChallanRuleSetRepository, ChallanRuleSetRepository>();
-        services.AddScoped<IChallanRuleSetAuditRepository, ChallanRuleSetAuditRepository>();
-        services.AddScoped<IChallanRuleSetIdempotencyRepository, ChallanRuleSetIdempotencyRepository>();
-        services.AddScoped<IChallanProcessingRepository, ChallanProcessingRepository>();
-        services.AddScoped<IChallanGenerationUnitOfWork, ChallanGenerationUnitOfWork>();
-        services.AddScoped<IChallanAuditWriter, ChallanAuditRepository>();
-        services.AddScoped<IChallanProcessingRepository, ChallanProcessingRepository>();
         // ---- Debt collection (FINNOVA-29) ----
         services.AddScoped<IAgingBucketRepository, AgingBucketRepository>();
         services.AddScoped<IDebtCollectorMasterRepository, DebtCollectorMasterRepository>();

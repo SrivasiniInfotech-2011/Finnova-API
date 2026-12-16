@@ -1,4 +1,4 @@
-﻿using Finnova.Models.Domain.Enums;
+using Finnova.Models.Domain.Enums;
 
 namespace Finnova.Models.Contracts.Receipts;
 
@@ -18,6 +18,9 @@ public sealed record ChequeDetailRequest(
     string? PaymentGatewayRefNo, string? AckNo);
 
 public sealed record BankTransferDetailRequest(Guid FaBankAccountId);
+/// <summary>Cash deposit challan (bank deposit slip) captured with a Cash receipt.</summary>
+public sealed record ChallanDetailRequest(
+    string ChallanNo, DateOnly ChallanDate, Guid FaBankAccountId, decimal Amount, string? DepositorName, string? Remarks);
 
 public sealed record CreateReceiptRequest(
     Guid ClientRequestId,
@@ -39,7 +42,8 @@ public sealed record CreateReceiptRequest(
     IReadOnlyList<ReceiptAddLessRequest>? AddLess,
     IReadOnlyList<CashDenominationRequest>? Denominations,
     ChequeDetailRequest? Cheque,
-    BankTransferDetailRequest? BankTransfer);
+    BankTransferDetailRequest? BankTransfer,
+    ChallanDetailRequest? Challan = null);
 
 public sealed record ReceiptSearchRequest(
     string? Search = null, ReceiptType? ReceiptType = null, ReceiptMode? Mode = null, ReceiptStatus? Status = null,
@@ -64,6 +68,9 @@ public sealed record ChequeDetailResponse(
 public sealed record BankTransferDetailResponse(
     Guid FaBankAccountId, string BankName, string AccountNo, string MicrCode, string BankBranch, string GlCode, string? SlCode);
 
+public sealed record ChallanDetailResponse(
+    string ChallanNo, DateOnly ChallanDate, Guid FaBankAccountId, string BankName, string BankBranch, string AccountNo,
+    decimal Amount, string? DepositorName, string? Remarks);
 public sealed record ReceiptCustomerResponse(
     Guid Id, string CustomerCode, string CustomerName, string? Address, string? Phone, string? Mobile,
     string? Email, string? Website);
@@ -78,7 +85,8 @@ public sealed record ReceiptResponse(
     IReadOnlyList<ReceiptLineResponse> Lines, IReadOnlyList<ReceiptAddLessResponse> AddLess,
     IReadOnlyList<CashDenominationResponse> Denominations, ChequeDetailResponse? Cheque,
     BankTransferDetailResponse? BankTransfer, ReceiptCustomerResponse? Customer,
-    string? AuthorizedBy, DateTime? AuthorizedAtUtc, string CreatedBy, DateTime CreatedAtUtc);
+    string? AuthorizedBy, DateTime? AuthorizedAtUtc, string CreatedBy, DateTime CreatedAtUtc,
+    ChallanDetailResponse? Challan = null);
 
 public sealed record ReceiptListItemResponse(
     Guid Id, string DocNo, ReceiptType ReceiptType, ReceiptMode Mode, ReceiptStatus Status, string StatusText,
